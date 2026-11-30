@@ -3419,6 +3419,24 @@ function getReleaseNotes(payload) {
     return JSON.stringify({ success: false, message: e.message || e.toString() });
   }
 }
+
+/**
+ * ========== Controle de Releases ==========
+ * Aba Controle_Releases; Batman na entidade (fase C) + espelho Escala_Sustentacao; import BM.
+ */
+var CONTROLE_RELEASES_CORE_HEADERS = [
+  'ID', 'Release_Tribo_VD', 'Data_Inicio', 'Data_Fim',
+  'Origem', 'Businessmap_Card_Id', 'Status', 'Observacao', 'Atualizado_Em'
+];
+
+var CONTROLE_RELEASES_HUB_HEADERS = [
+  'Batman_Email',
+  'Batman_Nome'
+];
+
+/**
+ * Garante Controle_Releases; colunas hub Batman no fim (não altera índices 1–9).
+ */
 function ensureControleReleasesSheet(ss) {
   var sheet = ss.getSheetByName('Controle_Releases');
   if (!sheet) {
