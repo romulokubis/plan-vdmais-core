@@ -3088,20 +3088,58 @@ function cardTagNames(card, tagNames) {
   return names;
 }
 
-function releaseNoteCategory(tags, typeName) {
-  var categories = releaseNoteCategories();
-  var sources = tags.concat(typeName ? [typeName] : []);
-  var sourceIndex;
-  for (sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
-    var key = normalizePlace(sources[sourceIndex]);
-    var categoryIndex;
-    for (categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) {
-      var keys = categories[categoryIndex].chaves;
-      var keyIndex;
-      for (keyIndex = 0; keyIndex < keys.length; keyIndex++) {
-        if (key === normalizePlace(keys[keyIndex])) return categories[categoryIndex].nome;
-      }
-    }
+/**
+ * type_id do board 335 → categoria interna do Release Notes.
+ * Fonte principal de classificação (não usa tags).
+ */
+function releaseNoteCategoryByTypeId(typeId) {
+  var map = {
+    '1': 'Novidades',      // Story
+    '2': 'Correções',      // Bug
+    '3': 'Infraestrutura', // Technical Debt
+    '4': 'Novidades',      // Epic
+    '11': 'Novidades',     // Iniciativa
+    '12': 'Novidades',     // Technical Story
+    '13': 'Melhorias'      // Improvement
+    // 5 Sprint, 21 Task, 22 Spike Técnico, 26 Rework, 30 Subtask,
+    // 619 Kaizen, 639 Timeline Item → Outros
+  };
+  var id = String(typeId == null ? '' : typeId).trim();
+  if (!id) return '';
+  return map[id] || 'Outros';
+}
+
+/**
+ * Classifica card para release notes pelo type_id.
+ * Fallback: nome do tipo / título [BUG] se type_id ausente.
+ */
+function releaseNoteCategory(typeId, typeName, title) {
+  var byId = releaseNoteCategoryByTypeId(typeId);
+  if (byId) return byId;
+
+  var typeKey = normalizePlace(typeName);
+  if (typeKey === 'bug' || typeKey === 'defect') return 'Correções';
+  if (
+    typeKey === 'technical debt'
+    || typeKey === 'tech debt'
+    || typeKey === 'debito tecnico'
+  ) {
+    return 'Infraestrutura';
+  }
+  if (typeKey === 'improvement' || typeKey === 'melhoria') return 'Melhorias';
+  if (
+    typeKey === 'story'
+    || typeKey === 'technical story'
+    || typeKey === 'epic'
+    || typeKey === 'feature'
+    || typeKey === 'iniciativa'
+  ) {
+    return 'Novidades';
+  }
+
+  var titleKey = normalizePlace(title);
+  if (titleKey.indexOf('[bug]') === 0 || titleKey.indexOf('bug ') === 0) {
+    return 'Correções';
   }
   return 'Outros';
 }
@@ -3430,7 +3468,6 @@ function getReleaseNotes(payload) {
     var releaseCard = findReleaseCard(config, releaseTribo);
     var ids = relativeCardIds(config, releaseCard);
     var typeNames = boardTypeNameMap(config);
-    var tagNames = tagLabelMap(config);
     var grouped = {};
     releaseNoteCategories().forEach(function(category) { grouped[category.nome] = []; });
     var squadBoard = String(releaseNoteRules().squadBoardId);
@@ -3444,24 +3481,22 @@ function getReleaseNotes(payload) {
       if (isExcludedReleaseType(card.type_id, typeName)) return;
       var title = String(card.title || '').trim();
       if (!title) return;
-      if (!Array.isArray(card.tag_ids) || !Array.isArray(card.custom_fields)) {
+      if (!Array.isArray(card.custom_fields)) {
         try {
           var detail;
           try {
             detail = businessmapGet(
               config,
               '/cards/' + card.card_id,
-              'fields=' + encodeURIComponent('card_id,tag_ids,custom_fields')
+              'fields=' + encodeURIComponent('card_id,custom_fields')
             );
           } catch (fieldsErr) {
             detail = businessmapGet(config, '/cards/' + card.card_id, '');
           }
           var data = (detail && detail.data) || {};
-          if (!Array.isArray(card.tag_ids)) card.tag_ids = data.tag_ids || [];
           if (!Array.isArray(card.custom_fields)) card.custom_fields = data.custom_fields || [];
         } catch (e) {
           Logger.log('[ReleaseNotes] card ' + card.card_id + ' ' + (e.message || e.toString()));
-          if (!Array.isArray(card.tag_ids)) card.tag_ids = [];
           if (!Array.isArray(card.custom_fields)) card.custom_fields = [];
         }
       }
@@ -3470,8 +3505,7 @@ function getReleaseNotes(payload) {
         skippedNoCountry++;
         return;
       }
-      var labels = cardTagNames(card, tagNames);
-      var category = releaseNoteCategory(labels, typeName);
+      var category = releaseNoteCategory(card.type_id, typeName, title);
       grouped[category].push(title);
     });
 
