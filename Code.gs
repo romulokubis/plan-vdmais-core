@@ -2934,7 +2934,14 @@ function releaseDisplayDate(value) {
 
 function releaseNoteCategories() {
   return [
-    { nome: 'Novidades', icone: '🚀', chaves: ['epic', 'feature', 'novidade', 'nova funcionalidade'] },
+    {
+      nome: 'Novidades',
+      icone: '🚀',
+      chaves: [
+        'epic', 'feature', 'novidade', 'nova funcionalidade',
+        'story', 'technical story'
+      ]
+    },
     { nome: 'Melhorias', icone: '✨', chaves: ['improvement', 'melhoria', 'ux'] },
     { nome: 'Correções', icone: '🐛', chaves: ['bug', 'defect', 'correcao'] },
     { nome: 'Infraestrutura', icone: '⚙️', chaves: ['tech debt', 'debito tecnico', 'infra', 'refactor', 'infraestrutura'] },
@@ -3101,13 +3108,14 @@ function releaseNoteCategory(tags, typeName) {
 
 /**
  * Formato executivo enxuto:
- * Principais Entregas = Novidades + Melhorias; Correções = Correções.
- * Infraestrutura e Outros não entram no texto.
+ * Principais Entregas = Novidades + Melhorias + Outros (ex.: Story sem tag).
+ * Correções = Correções. Infraestrutura não entra no texto.
  */
 function buildReleaseNotesText(releaseName, deployDate, grouped) {
   var principais = []
     .concat(grouped['Novidades'] || [])
-    .concat(grouped['Melhorias'] || []);
+    .concat(grouped['Melhorias'] || [])
+    .concat(grouped['Outros'] || []);
   var correcoes = [].concat(grouped['Correções'] || []);
   principais.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
   correcoes.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
@@ -3139,6 +3147,7 @@ function buildReleaseNotesText(releaseName, deployDate, grouped) {
 function releaseNotesPublishedCount(grouped) {
   return (grouped['Novidades'] || []).length
     + (grouped['Melhorias'] || []).length
+    + (grouped['Outros'] || []).length
     + (grouped['Correções'] || []).length;
 }
 
@@ -3440,7 +3449,7 @@ function getReleaseNotes(payload) {
 
       total: total,
 
-      aviso: total ? '' : 'Nenhum card de entrega ou correção do VD Plataforma Core (fora Ticket, cancelado, infra e outros) está ligado a esta release.',
+      aviso: total ? '' : 'Nenhum card de entrega ou correção do VD Plataforma Core (fora Ticket, cancelado e infra) está ligado a esta release.',
 
       texto: buildReleaseNotesText(releaseTribo, dataDeploy, grouped)
 
