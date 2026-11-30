@@ -401,7 +401,14 @@ Tema claro e escuro com Tailwind (`darkMode: 'class'`). A escolha fica em `local
 
 ## Ausências (tela)
 
-A aba lista ausências com `Status = Ativo`, ordenadas por `Data_Inicio`. Cada linha mostra nome (ou e-mail), período, tipo, modalidade, horas (se `Hora`) e observação.
+A aba lista ausências com `Status = Ativo` em grade de cards (mesmo padrão visual de Feriados & Recesso), ordenadas por `Data_Inicio`. Cada card mostra nome (ou e-mail), período, tipo, modalidade, horas (se `Hora`) e observação.
+
+Filtros da lista:
+
+- **Ano** (obrigatório): entra ausência cujo período cruza o ano. Padrão: ano corrente.
+- **Mês** (opcional): se preenchido (1–12), restringe ao mês desse ano; se em branco (“Todos os meses”), carrega o ano inteiro.
+- Com mês em branco, a grade agrupa por mês (seção `Janeiro 2026 (n)`, …), só nos meses com pelo menos uma ausência. Ausência que começa em ano anterior e atravessa o ano filtrado entra em janeiro desse ano.
+- `getAbsences(year, month)` aplica o filtro no backend por sobreposição de datas; `month` nulo/vazio = ano inteiro.
 
 Integrante da squad vê o botão de cadastrar. No formulário:
 

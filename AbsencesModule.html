@@ -17,6 +17,32 @@
       </button>
     </div>
 
+    <form id="absences-filter" class="flex flex-col sm:flex-row sm:items-end gap-3 mb-5 pb-5 border-b border-slate-100 dark:border-slate-700/60" onsubmit="AbsencesModule.applyFilters(event)">
+      <div>
+        <label for="absenceFilterYear" class="block text-xs font-semibold text-slate-500 mb-1">Ano *</label>
+        <select id="absenceFilterYear" required class="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none cursor-pointer"></select>
+      </div>
+      <div>
+        <label for="absenceFilterMonth" class="block text-xs font-semibold text-slate-500 mb-1">Mês</label>
+        <select id="absenceFilterMonth" class="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none cursor-pointer">
+          <option value="">Todos os meses</option>
+          <option value="1">Janeiro</option>
+          <option value="2">Fevereiro</option>
+          <option value="3">Março</option>
+          <option value="4">Abril</option>
+          <option value="5">Maio</option>
+          <option value="6">Junho</option>
+          <option value="7">Julho</option>
+          <option value="8">Agosto</option>
+          <option value="9">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </div>
+      <button type="submit" class="px-4 py-2 text-xs font-bold rounded-lg bg-[#008775] hover:bg-[#006e5f] text-white cursor-pointer">Consultar</button>
+    </form>
+
     <!-- Layout de Grid 4 Colunas (mesmo padrão de HolidaysModule) -->
     <div id="absencesListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
       <p class="text-xs text-slate-400 col-span-full py-8 text-center">Carregando ausências...</p>
@@ -106,11 +132,17 @@ window.AbsencesModule = (function() {
     canEdit: false,
     isManager: false,
     email: '',
-    editingId: null
+    editingId: null,
+    filterYear: new Date().getFullYear(),
+    filterMonth: ''
   };
 
   var DAY_TYPES = { Ferias: true, Licenca: true, Treinamento: true };
   var HOUR_TYPES = { 'Consulta medica': true, 'Compensacao de horas': true };
+  var MONTH_NAMES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
 
   function escapeHtml(value) {
     return String(value || '')
@@ -129,6 +161,77 @@ window.AbsencesModule = (function() {
     var d = parts[0].length === 1 ? '0' + parts[0] : parts[0];
     var m = parts[1].length === 1 ? '0' + parts[1] : parts[1];
     return parts[2] + '-' + m + '-' + d;
+  }
+
+  function parseClientDate(value) {
+    var iso = sheetToInputDate(value);
+    if (!iso) return null;
+    var parts = iso.split('-');
+    var year = parseInt(parts[0], 10);
+    var month = parseInt(parts[1], 10) - 1;
+    var day = parseInt(parts[2], 10);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return null;
+    return new Date(year, month, day);
+  }
+
+  function setupFilterOptions() {
+    var yearSelect = document.getElementById('absenceFilterYear');
+    var monthSelect = document.getElementById('absenceFilterMonth');
+    if (!yearSelect) return;
+
+    var currentYear = new Date().getFullYear();
+    if (!state.filterYear) state.filterYear = currentYear;
+
+    var html = '';
+    for (var y = currentYear - 2; y <= currentYear + 3; y++) {
+      var selected = y === state.filterYear ? ' selected' : '';
+      html += '<option value="' + y + '"' + selected + '>' + y + '</option>';
+    }
+    yearSelect.innerHTML = html;
+    yearSelect.value = String(state.filterYear);
+
+    if (monthSelect) {
+      monthSelect.value = state.filterMonth === '' || state.filterMonth === null
+        ? ''
+        : String(state.filterMonth);
+    }
+  }
+
+  function readFiltersFromForm() {
+    var yearSelect = document.getElementById('absenceFilterYear');
+    var monthSelect = document.getElementById('absenceFilterMonth');
+    var year = yearSelect ? parseInt(yearSelect.value, 10) : NaN;
+    if (isNaN(year)) return { ok: false, message: 'Selecione o ano da ausência.' };
+
+    var monthRaw = monthSelect ? String(monthSelect.value || '').trim() : '';
+    var month = monthRaw === '' ? '' : parseInt(monthRaw, 10);
+    if (month !== '' && (isNaN(month) || month < 1 || month > 12)) {
+      return { ok: false, message: 'Selecione um mês válido ou deixe em branco.' };
+    }
+
+    return { ok: true, year: year, month: month };
+  }
+
+  function applyFilters(event) {
+    if (event) event.preventDefault();
+    var filters = readFiltersFromForm();
+    if (!filters.ok) {
+      alert(filters.message);
+      return;
+    }
+    state.filterYear = filters.year;
+    state.filterMonth = filters.month;
+    fetchAbsences();
+  }
+
+  /** Mês (1–12) usado para agrupar no ano filtrado. */
+  function groupMonthForAbsence(item, year) {
+    var start = parseClientDate(item.dataInicio);
+    var end = parseClientDate(item.dataFim);
+    if (!start) return 1;
+    if (start.getFullYear() === year) return start.getMonth() + 1;
+    if (end && end.getFullYear() === year && start.getFullYear() < year) return 1;
+    return start.getMonth() + 1;
   }
 
   function canManageTarget(email) {
@@ -345,64 +448,118 @@ window.AbsencesModule = (function() {
       .cancelAbsence(id);
   }
 
+  function renderAbsenceCard(item) {
+    var isHora = item.modalidade === 'Hora';
+    var badgeClass = isHora
+      ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+      : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
+    var badgeText = isHora
+      ? '⏱️ Hora' + (item.horas ? ' · ' + item.horas + 'h' : '')
+      : '📅 Dia';
+
+    var metaParts = [];
+    if (item.id) metaParts.push(item.id);
+    if (item.email) metaParts.push(item.email);
+    var metaLine = metaParts.join(' • ');
+
+    var periodLabel = (item.dataInicio || '-') + (item.dataFim && item.dataFim !== item.dataInicio ? ' → ' + item.dataFim : '');
+    var obsLine = item.observacao
+      ? '<p class="text-[10px] text-slate-400 line-clamp-2 leading-snug" title="' + escapeHtml(item.observacao) + '">' + escapeHtml(item.observacao) + '</p>'
+      : '';
+
+    var actions = '';
+    if (canManageTarget(item.email)) {
+      actions =
+        '<div class="flex items-center gap-0.5 shrink-0">' +
+          '<button type="button" onclick="AbsencesModule.openEdit(\'' + escapeHtml(item.id) + '\')" class="p-1 rounded-md text-slate-400 hover:text-[#008775] dark:hover:text-[#2dd4bf] hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer text-xs" title="Editar">✏️</button>' +
+          '<button type="button" onclick="AbsencesModule.cancelAbsence(\'' + escapeHtml(item.id) + '\')" class="p-1 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer text-xs" title="Cancelar">🗑️</button>' +
+        '</div>';
+    }
+
+    return (
+      '<div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between gap-3 text-xs hover:border-slate-300 dark:hover:border-slate-600 transition-all">' +
+        '<div class="flex justify-between items-start gap-2">' +
+          '<div class="space-y-0.5 min-w-0">' +
+            '<span class="font-bold text-slate-900 dark:text-white block text-xs leading-snug truncate">' + escapeHtml(item.nome || item.email || 'Colaborador') + '</span>' +
+            '<span class="text-[10px] text-slate-400 font-mono block truncate">' + escapeHtml(metaLine || '-') + '</span>' +
+            '<span class="text-[10px] text-slate-500 dark:text-slate-400 block mt-1">' + escapeHtml(item.tipo || 'Ausência') + '</span>' +
+            obsLine +
+          '</div>' +
+          '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
+            '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ' + badgeClass + '">' + badgeText + '</span>' +
+            actions +
+          '</div>' +
+        '</div>' +
+        '<div class="text-right border-t border-slate-200/40 dark:border-slate-700/40 pt-2 mt-1 flex justify-between items-center text-slate-500 gap-2">' +
+          '<span class="text-[10px] uppercase font-semibold text-slate-400 shrink-0">Período</span>' +
+          '<span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 text-right">📆 ' + escapeHtml(periodLabel) + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderMonthSection(month, year, items) {
+    var label = (MONTH_NAMES[month - 1] || ('Mês ' + month)) + ' ' + year;
+    var cards = '';
+    items.forEach(function(item) {
+      cards += renderAbsenceCard(item);
+    });
+
+    return (
+      '<div class="col-span-full">' +
+        '<div class="flex items-baseline gap-2 mb-3">' +
+          '<h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">' + escapeHtml(label) + '</h3>' +
+          '<span class="text-[10px] font-semibold text-slate-400">(' + items.length + ')</span>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">' +
+          cards +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function emptyMessage() {
+    if (state.filterMonth) {
+      var monthLabel = MONTH_NAMES[state.filterMonth - 1] || String(state.filterMonth);
+      return 'Nenhuma ausência ativa em ' + monthLabel + ' de ' + state.filterYear + '.';
+    }
+    return 'Nenhuma ausência ativa em ' + state.filterYear + '.';
+  }
+
   function render() {
     var container = document.getElementById('absencesListContainer');
     if (!container) return;
 
     if (!state.absences.length) {
-      container.innerHTML = '<p class="text-xs text-slate-400 col-span-full py-8 text-center">Nenhuma ausência ativa cadastrada.</p>';
+      container.innerHTML = '<p class="text-xs text-slate-400 col-span-full py-8 text-center">' +
+        escapeHtml(emptyMessage()) + '</p>';
       return;
     }
 
     var html = '';
+    var groupByMonth = !state.filterMonth;
+
+    if (!groupByMonth) {
+      state.absences.forEach(function(item) {
+        html += renderAbsenceCard(item);
+      });
+      container.innerHTML = html;
+      return;
+    }
+
+    var groups = {};
     state.absences.forEach(function(item) {
-      var isHora = item.modalidade === 'Hora';
-      var badgeClass = isHora
-        ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-        : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
-      var badgeText = isHora
-        ? '⏱️ Hora' + (item.horas ? ' · ' + item.horas + 'h' : '')
-        : '📅 Dia';
-
-      var metaParts = [];
-      if (item.id) metaParts.push(item.id);
-      if (item.email) metaParts.push(item.email);
-      var metaLine = metaParts.join(' • ');
-
-      var periodLabel = (item.dataInicio || '-') + (item.dataFim && item.dataFim !== item.dataInicio ? ' → ' + item.dataFim : '');
-      var obsLine = item.observacao
-        ? '<p class="text-[10px] text-slate-400 line-clamp-2 leading-snug" title="' + escapeHtml(item.observacao) + '">' + escapeHtml(item.observacao) + '</p>'
-        : '';
-
-      var actions = '';
-      if (canManageTarget(item.email)) {
-        actions =
-          '<div class="flex items-center gap-0.5 shrink-0">' +
-            '<button type="button" onclick="AbsencesModule.openEdit(\'' + escapeHtml(item.id) + '\')" class="p-1 rounded-md text-slate-400 hover:text-[#008775] dark:hover:text-[#2dd4bf] hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer text-xs" title="Editar">✏️</button>' +
-            '<button type="button" onclick="AbsencesModule.cancelAbsence(\'' + escapeHtml(item.id) + '\')" class="p-1 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer text-xs" title="Cancelar">🗑️</button>' +
-          '</div>';
-      }
-
-      html +=
-        '<div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between gap-3 text-xs hover:border-slate-300 dark:hover:border-slate-600 transition-all">' +
-          '<div class="flex justify-between items-start gap-2">' +
-            '<div class="space-y-0.5 min-w-0">' +
-              '<span class="font-bold text-slate-900 dark:text-white block text-xs leading-snug truncate">' + escapeHtml(item.nome || item.email || 'Colaborador') + '</span>' +
-              '<span class="text-[10px] text-slate-400 font-mono block truncate">' + escapeHtml(metaLine || '-') + '</span>' +
-              '<span class="text-[10px] text-slate-500 dark:text-slate-400 block mt-1">' + escapeHtml(item.tipo || 'Ausência') + '</span>' +
-              obsLine +
-            '</div>' +
-            '<div class="flex flex-col items-end gap-1.5 shrink-0">' +
-              '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ' + badgeClass + '">' + badgeText + '</span>' +
-              actions +
-            '</div>' +
-          '</div>' +
-          '<div class="text-right border-t border-slate-200/40 dark:border-slate-700/40 pt-2 mt-1 flex justify-between items-center text-slate-500 gap-2">' +
-            '<span class="text-[10px] uppercase font-semibold text-slate-400 shrink-0">Período</span>' +
-            '<span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 text-right">📆 ' + escapeHtml(periodLabel) + '</span>' +
-          '</div>' +
-        '</div>';
+      var month = groupMonthForAbsence(item, state.filterYear);
+      if (!groups[month]) groups[month] = [];
+      groups[month].push(item);
     });
+
+    Object.keys(groups)
+      .map(function(key) { return parseInt(key, 10); })
+      .sort(function(a, b) { return a - b; })
+      .forEach(function(month) {
+        html += renderMonthSection(month, state.filterYear, groups[month]);
+      });
 
     container.innerHTML = html;
   }
@@ -441,6 +598,15 @@ window.AbsencesModule = (function() {
       container.innerHTML = '<p class="text-xs text-slate-400 col-span-full py-8 text-center">Carregando ausências...</p>';
     }
 
+    var year = state.filterYear;
+    var month = state.filterMonth === '' || state.filterMonth === null ? '' : state.filterMonth;
+    if (!year) {
+      if (container) {
+        container.innerHTML = '<p class="text-xs text-red-500 col-span-full py-4 text-center">Selecione o ano da ausência.</p>';
+      }
+      return;
+    }
+
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       state.absences = [];
       render();
@@ -454,6 +620,12 @@ window.AbsencesModule = (function() {
           var resp = JSON.parse(responseStr);
           if (resp.success) {
             state.absences = resp.data || [];
+            if (resp.filter && resp.filter.year) state.filterYear = resp.filter.year;
+            if (resp.filter && (resp.filter.month === null || resp.filter.month === undefined)) {
+              state.filterMonth = '';
+            } else if (resp.filter && resp.filter.month) {
+              state.filterMonth = resp.filter.month;
+            }
             render();
           } else if (container) {
             container.innerHTML = '<p class="text-xs text-red-500 col-span-full py-4 text-center">Erro: ' + escapeHtml(resp.message) + '</p>';
@@ -471,7 +643,7 @@ window.AbsencesModule = (function() {
         }
         loadingDone();
       })
-      .getAbsences();
+      .getAbsences(year, month === '' ? null : month);
   }
 
   function syncPermissionsFromShell() {
@@ -486,6 +658,7 @@ window.AbsencesModule = (function() {
   return {
     init: function() {
       syncPermissionsFromShell();
+      setupFilterOptions();
 
       window.addEventListener('vdCore:permissionsLoaded', function(e) {
         if (!e || !e.detail) return;
@@ -504,6 +677,7 @@ window.AbsencesModule = (function() {
       var container = document.getElementById('AbsencesModuleContainer');
       if (container) container.classList.remove('hidden');
       syncPermissionsFromShell();
+      setupFilterOptions();
       fetchMembers();
       fetchAbsences();
     },
@@ -511,6 +685,7 @@ window.AbsencesModule = (function() {
       var container = document.getElementById('AbsencesModuleContainer');
       if (container) container.classList.add('hidden');
     },
+    applyFilters: applyFilters,
     openCreate: openCreate,
     openEdit: openEdit,
     cancelAbsence: cancelAbsence,
