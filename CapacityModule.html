@@ -5,7 +5,13 @@
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Capacidade da Squad</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Dias efetivos de entrega e waterfall de descontos no período.</p>
       </div>
-      <form id="capacity-filter" class="flex flex-col sm:flex-row sm:items-end gap-3">
+      <form id="capacity-filter" class="flex flex-col sm:flex-row sm:items-end gap-3 flex-wrap">
+        <div>
+          <label for="capacity-release" class="block text-xs font-semibold text-slate-500 mb-1">Release mestre</label>
+          <select id="capacity-release" class="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white min-w-56">
+            <option value="">Período manual</option>
+          </select>
+        </div>
         <div>
           <label for="capacity-inicio" class="block text-xs font-semibold text-slate-500 mb-1">Início</label>
           <input type="date" id="capacity-inicio" required class="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
@@ -115,7 +121,9 @@ window.CapacityModule = (function() {
     totalHours: null,
     forecastMedian: null,
     hasResult: false,
-    loading: false
+    loading: false,
+    releases: [],
+    selectedReleaseId: ''
   };
   var monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -147,7 +155,103 @@ window.CapacityModule = (function() {
     }) + ' dias';
   }
 
+  function formatDateForInput(dateStr) {
+    if (!dateStr) return '';
+    if (String(dateStr).indexOf('-') !== -1) return String(dateStr).slice(0, 10);
+    var parts = String(dateStr).split('/');
+    if (parts.length === 3) {
+      var dd = String(parts[0]).length === 1 ? '0' + parts[0] : parts[0];
+      var mm = String(parts[1]).length === 1 ? '0' + parts[1] : parts[1];
+      return parts[2] + '-' + mm + '-' + dd;
+    }
+    return '';
+  }
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setManualPeriodEnabled(enabled) {
+    var inicio = document.getElementById('capacity-inicio');
+    var fim = document.getElementById('capacity-fim');
+    if (inicio) inicio.disabled = !enabled;
+    if (fim) fim.disabled = !enabled;
+  }
+
+  function renderReleaseOptions() {
+    var select = document.getElementById('capacity-release');
+    if (!select) return;
+    var current = state.selectedReleaseId || select.value || '';
+    var html = '<option value="">Período manual</option>';
+    state.releases.forEach(function(r) {
+      var label = r.releaseTribo + ' (' + r.id + ')';
+      if (r.dataInicio && r.dataFim) label += ' · ' + r.dataInicio + '–' + r.dataFim;
+      html += '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(label) + '</option>';
+    });
+    select.innerHTML = html;
+    if (current) select.value = current;
+  }
+
+  function applyReleaseSelection(releaseId) {
+    state.selectedReleaseId = String(releaseId || '').trim();
+    var select = document.getElementById('capacity-release');
+    if (select) select.value = state.selectedReleaseId;
+    if (!state.selectedReleaseId) {
+      setManualPeriodEnabled(true);
+      return;
+    }
+    var found = null;
+    state.releases.forEach(function(r) {
+      if (r.id === state.selectedReleaseId) found = r;
+    });
+    if (!found) {
+      setManualPeriodEnabled(true);
+      return;
+    }
+    document.getElementById('capacity-inicio').value = formatDateForInput(found.dataInicio);
+    document.getElementById('capacity-fim').value = formatDateForInput(found.dataFim);
+    setManualPeriodEnabled(false);
+  }
+
+  function loadReleaseOptions(done) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      state.releases = [
+        { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026' },
+        { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026' }
+      ];
+      renderReleaseOptions();
+      if (done) done();
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function(responseStr) {
+        try {
+          var response = JSON.parse(responseStr);
+          state.releases = (response.success && response.data) ? response.data : [];
+        } catch (e) {
+          state.releases = [];
+        }
+        renderReleaseOptions();
+        if (state.selectedReleaseId) applyReleaseSelection(state.selectedReleaseId);
+        if (done) done();
+      })
+      .withFailureHandler(function() {
+        state.releases = [];
+        renderReleaseOptions();
+        if (done) done();
+      })
+      .getReleaseNotesOptions();
+  }
+
   function applyCurrentMonth() {
+    state.selectedReleaseId = '';
+    var select = document.getElementById('capacity-release');
+    if (select) select.value = '';
+    setManualPeriodEnabled(true);
     var range = monthRange();
     document.getElementById('capacity-inicio').value = range.inicio;
     document.getElementById('capacity-fim').value = range.fim;
@@ -427,7 +531,9 @@ window.CapacityModule = (function() {
     state.totalHours = Number(data.total) || 0;
     if (Number(data.jornada) > 0) state.jornada = Number(data.jornada);
     document.getElementById('capacity-total').textContent = formatDays(data.total);
-    document.getElementById('capacity-period').textContent = data.inicio + ' → ' + data.fim;
+    var periodLabel = data.inicio + ' → ' + data.fim;
+    if (data.releaseTribo) periodLabel = data.releaseTribo + ' · ' + periodLabel;
+    document.getElementById('capacity-period').textContent = periodLabel;
     var d = data.descontos || {};
     document.getElementById('capacity-wf-base').textContent = formatDays(d.base);
     document.getElementById('capacity-wf-feriados').textContent = formatDays(d.feriados);
@@ -466,7 +572,9 @@ window.CapacityModule = (function() {
         showMessage(err && err.message ? err.message : 'Falha no servidor.');
         maybeFinishLoading('hours');
       })
-      .getCapacity({ inicio: inicio, fim: fim });
+      .getCapacity(state.selectedReleaseId
+        ? { controleReleaseId: state.selectedReleaseId }
+        : { inicio: inicio, fim: fim });
   }
 
   function loadForecast(inicio, fim) {
@@ -516,7 +624,9 @@ window.CapacityModule = (function() {
     document.getElementById('throughput-message').classList.add('hidden');
 
     if (!inicio || !fim) {
-      showMessage('Informe o início e o fim do período.');
+      showMessage(state.selectedReleaseId
+        ? 'A release mestre selecionada não tem janela válida.'
+        : 'Informe o início e o fim do período.');
       showForecastMessage('Informe o início e o fim do período.');
       return;
     }
@@ -541,9 +651,14 @@ window.CapacityModule = (function() {
   return {
     init: function() {
       applyCurrentMonth();
+      loadReleaseOptions();
       document.getElementById('capacity-month').addEventListener('click', function() {
         applyCurrentMonth();
         load();
+      });
+      document.getElementById('capacity-release').addEventListener('change', function(event) {
+        applyReleaseSelection(event.target.value);
+        if (state.selectedReleaseId) load();
       });
       document.getElementById('capacity-filter').addEventListener('submit', function(event) {
         event.preventDefault();
@@ -563,10 +678,16 @@ window.CapacityModule = (function() {
       window.addEventListener('vdCore:ritualsChanged', function() {
         state.hasResult = false;
       });
+      window.addEventListener('vdCore:releaseControlsChanged', function() {
+        state.hasResult = false;
+        loadReleaseOptions();
+      });
     },
     show: function() {
       if (!document.getElementById('capacity-inicio').value) applyCurrentMonth();
-      if (!state.hasResult) load();
+      loadReleaseOptions(function() {
+        if (!state.hasResult) load();
+      });
     }
   };
 })();

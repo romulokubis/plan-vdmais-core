@@ -3,7 +3,7 @@
 | Campo | Valor |
 | --- | --- |
 | Prioridade | `alta` |
-| Status | `priorizado` → feature; **fase A implementada** (B e C pendentes) |
+| Status | `priorizado` → feature; **fases A+B implementadas** (C pendente) |
 
 ## Problema
 
