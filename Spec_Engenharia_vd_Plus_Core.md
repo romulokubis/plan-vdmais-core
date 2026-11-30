@@ -6,7 +6,7 @@ Aplicação web em Google Apps Script, vinculada à planilha **Plan Engenharia -
 2. **Releases & Batman.** Aba unificada: Batman da vez, calendário mensal de releases, cronograma de turnos e CRUD/import de janelas tribais — regras únicas de plantão vinculadas à release.
 3. **Calendário de deploy.** Releases por instância (Portugal e Colômbia), com bloqueio de datas proibidas.
 4. **Feriados e recesso.** Feriados da planilha e pontes calculadas, com indicação de quais bloqueiam deploy.
-5. **Release notes.** Texto categorizado a partir dos cards da release.
+5. **Release notes.** Markdown executivo (Principais Entregas + Correções) a partir dos cards da release.
 6. **Ausências.** Cadastro de férias, licenças e ausências parciais em horas, com impacto na capacidade.
 
 Fuso horário: `America/Sao_Paulo`. A semana começa na segunda-feira. Datas são exibidas como `DD/MM/AAAA`. Na leitura das abas, o backend aceita `DD/MM/AAAA`, `D/M/AAAA` e `AAAA-MM-DD`.
@@ -381,28 +381,30 @@ O board da squad é **VD Plataforma Core**, id `335`, no workspace VS Internacio
 
 A categoria de cada card sai da primeira tag que casar com a tabela. Sem tag compatível, vale o nome do tipo do card. Comparação sem diferenciar maiúsculas e sem acento.
 
-O card da release fica no board `879` (Internacional VD - Nível 3 - Iniciativas), workflow `8641` (Programação de Releases). Os cards da squad se ligam a ele como item relativo, na seção Relativos e Dependências. Outras squads ligam seus cards como filhos, e esses filhos não entram. A tela escolhe uma **release mestre** em `Controle_Releases` (`getReleaseNotesOptions` / `getReleaseNotes` com `controleReleaseId`). A data do deploy no texto, quando houver, vem de um deploy vinculado (preferência Portugal). Legado: ainda aceita `id` de linha em `Planejamento_Deploys`. O backend procura no workflow, entre cards ativos e arquivados, o card cujo título começa com `Release_Tribo_VD` da mestre. A comparação ignora maiúsculas, acentos e espaços, então `Release 5.18` casa com `Release 5. 18 (29/09 a 12/10)`. Entram só os relativos que estão no board `335`. Cards do tipo Ticket ficam de fora. Também fica de fora o card cuja coluna atual ou última coluna é uma destas: `80228` (⛔ Cancelado), `124129` (Cancelado), `139956` (Cancelled). Se nenhum card sobrar, a tela mostra só o cabeçalho e avisa que a release não tem cards da squad. Seção sem cards não aparece. Cada card entra como uma linha com o título.
+O card da release fica no board `879` (Internacional VD - Nível 3 - Iniciativas), workflow `8641` (Programação de Releases). Os cards da squad se ligam a ele como item relativo, na seção Relativos e Dependências. Outras squads ligam seus cards como filhos, e esses filhos não entram. A tela escolhe uma **release mestre** em `Controle_Releases` (`getReleaseNotesOptions` / `getReleaseNotes` com `controleReleaseId`). A data do deploy no texto, quando houver, vem de um deploy vinculado (preferência Portugal). Legado: ainda aceita `id` de linha em `Planejamento_Deploys`. O backend procura no workflow, entre cards ativos e arquivados, o card cujo título começa com `Release_Tribo_VD` da mestre. A comparação ignora maiúsculas, acentos e espaços, então `Release 5.18` casa com `Release 5. 18 (29/09 a 12/10)`. Entram só os relativos que estão no board `335`. Cards do tipo Ticket ficam de fora. Também fica de fora o card cuja coluna atual ou última coluna é uma destas: `80228` (⛔ Cancelado), `124129` (Cancelado), `139956` (Cancelled). Classificação interna por tag/tipo continua a mesma; **no Markdown publicado** entram só Principais Entregas e Correções (Infraestrutura e Outros ficam de fora). Se nenhum card publicável sobrar, a tela mostra o cabeçalho e avisa. Seção sem cards não aparece. Cada card publicável entra como `### {título}`.
 
-| Categoria | Tag ou tipo |
-| --- | --- |
-| Novidades | `epic`, `feature`, `novidade`, `nova funcionalidade` |
-| Melhorias | `improvement`, `melhoria`, `ux` |
-| Correções | `bug`, `defect`, `correcao` |
-| Infraestrutura | `tech debt`, `debito tecnico`, `infra`, `refactor`, `infraestrutura` |
-| Outros | Qualquer card sem correspondência |
+| Classificação interna | Tag ou tipo | Sai no Markdown |
+| --- | --- | --- |
+| Novidades | `epic`, `feature`, `novidade`, `nova funcionalidade` | Principais Entregas |
+| Melhorias | `improvement`, `melhoria`, `ux` | Principais Entregas |
+| Correções | `bug`, `defect`, `correcao` | Correções Importantes |
+| Infraestrutura | `tech debt`, `debito tecnico`, `infra`, `refactor`, `infraestrutura` | Não |
+| Outros | Sem correspondência | Não |
 
 Formato:
 
-```text
-📦 Release {número da release} - {Data_Deploy em DD/MM/AAAA}
-🚀 Novidades
-✨ Melhorias
-🐛 Correções
-⚙️ Infraestrutura
-Outros
+```markdown
+# Atualização Plataforma VD+ — {número da release}
+**Data de Deploy:** {Data_Deploy em DD/MM/AAAA}
+
+## 🚀 Principais Entregas (Impacto no Negócio)
+### {título}
+
+## 🐛 Correções Importantes (Bugs Resolvidos)
+### {título}
 ```
 
-Seção sem cards não aparece. Cada card entra como uma linha com o título.
+Seção sem cards não aparece.
 
 ## Interface
 

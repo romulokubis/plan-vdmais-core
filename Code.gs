@@ -3099,15 +3099,47 @@ function releaseNoteCategory(tags, typeName) {
   return 'Outros';
 }
 
+/**
+ * Formato executivo enxuto:
+ * Principais Entregas = Novidades + Melhorias; Correções = Correções.
+ * Infraestrutura e Outros não entram no texto.
+ */
 function buildReleaseNotesText(releaseName, deployDate, grouped) {
-  var lines = ['📦 Release ' + releaseDisplayName(releaseName) + (deployDate ? ' - ' + releaseDisplayDate(deployDate) : '')];
-  releaseNoteCategories().forEach(function(category) {
-    var items = grouped[category.nome] || [];
-    if (!items.length) return;
-    lines.push((category.icone ? category.icone + ' ' : '') + category.nome);
-    items.forEach(function(title) { lines.push(title); });
-  });
+  var principais = []
+    .concat(grouped['Novidades'] || [])
+    .concat(grouped['Melhorias'] || []);
+  var correcoes = [].concat(grouped['Correções'] || []);
+  principais.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
+  correcoes.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
+
+  var lines = [
+    '# Atualização Plataforma VD+ — ' + releaseDisplayName(releaseName),
+    '**Data de Deploy:** ' + (deployDate ? releaseDisplayDate(deployDate) : '')
+  ];
+
+  if (principais.length) {
+    lines.push('');
+    lines.push('## 🚀 Principais Entregas (Impacto no Negócio)');
+    principais.forEach(function(title) {
+      lines.push('### ' + title);
+    });
+  }
+
+  if (correcoes.length) {
+    lines.push('');
+    lines.push('## 🐛 Correções Importantes (Bugs Resolvidos)');
+    correcoes.forEach(function(title) {
+      lines.push('### ' + title);
+    });
+  }
+
   return lines.join('\n');
+}
+
+function releaseNotesPublishedCount(grouped) {
+  return (grouped['Novidades'] || []).length
+    + (grouped['Melhorias'] || []).length
+    + (grouped['Correções'] || []).length;
 }
 
 /**
@@ -3378,8 +3410,6 @@ function getReleaseNotes(payload) {
 
       grouped[category].push(title);
 
-      total++;
-
     });
 
 
@@ -3389,6 +3419,8 @@ function getReleaseNotes(payload) {
       grouped[name].sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
 
     });
+
+    total = releaseNotesPublishedCount(grouped);
 
 
 
@@ -3408,7 +3440,7 @@ function getReleaseNotes(payload) {
 
       total: total,
 
-      aviso: total ? '' : 'Nenhum card do VD Plataforma Core, fora Ticket e cancelado, está ligado a esta release.',
+      aviso: total ? '' : 'Nenhum card de entrega ou correção do VD Plataforma Core (fora Ticket, cancelado, infra e outros) está ligado a esta release.',
 
       texto: buildReleaseNotesText(releaseTribo, dataDeploy, grouped)
 
