@@ -152,19 +152,49 @@ window.ReleaseNotesModule = (function() {
       .getReleaseNotes({ controleReleaseId: id, pais: pais });
   }
 
-  function copyText() {
-    var text = document.getElementById('release-notes-output').textContent || '';
-    if (!text || text.indexOf('Selecione uma release') === 0 || text === 'Gerando o texto...') return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text);
-      return;
-    }
+  function copyViaTextarea(text) {
     var area = document.createElement('textarea');
     area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '-9999px';
     document.body.appendChild(area);
+    area.focus();
     area.select();
-    document.execCommand('copy');
+    area.setSelectionRange(0, area.value.length);
+    var ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
     document.body.removeChild(area);
+    return ok;
+  }
+
+  function copyText() {
+    var text = document.getElementById('release-notes-output').textContent || '';
+    if (!text || text.indexOf('Selecione uma release') === 0 || text === 'Gerando o texto...') {
+      showMessage('Gere o texto antes de copiar.');
+      return;
+    }
+
+    function finish(ok) {
+      if (ok) showMessage('Texto copiado.', true);
+      else showMessage('Não foi possível copiar. Selecione o texto e use Ctrl+C.');
+    }
+
+    // No iframe do Apps Script o Clipboard API costuma falhar; sempre ter fallback.
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        finish(true);
+      }).catch(function() {
+        finish(copyViaTextarea(text));
+      });
+      return;
+    }
+    finish(copyViaTextarea(text));
   }
 
   return {
