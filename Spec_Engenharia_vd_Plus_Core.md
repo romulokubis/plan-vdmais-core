@@ -379,17 +379,18 @@ Credenciais só em Script Properties: `BUSINESSMAP_BASE_URL` e `BUSINESSMAP_API_
 
 O board da squad é **VD Plataforma Core**, id `335`, no workspace VS Internacional - Times. Release notes e throughput leem esse board.
 
-A categoria de cada card sai da primeira tag que casar com a tabela. Sem tag compatível, vale o nome do tipo do card. Comparação sem diferenciar maiúsculas e sem acento.
+A categoria de cada card sai do **`type_id`** no board `335` (não usa tags). Sem `type_id`, fallback pelo nome do tipo ou título `[BUG]`.
 
 O card da release fica no board `879` (Internacional VD - Nível 3 - Iniciativas), workflow `8641` (Programação de Releases). Os cards da squad se ligam a ele como item relativo, na seção Relativos e Dependências. Outras squads ligam seus cards como filhos, e esses filhos não entram. A tela escolhe uma **release mestre** em `Controle_Releases` e um **país** (`Portugal` ou `Colômbia`) — `getReleaseNotes({ controleReleaseId, pais })`. A data do deploy no texto vem do deploy vinculado à **mesma instância** do país. Legado: ainda aceita `id` de linha em `Planejamento_Deploys` com `pais`. O backend procura no workflow, entre cards ativos e arquivados, o card cujo título começa com `Release_Tribo_VD` da mestre. A comparação ignora maiúsculas, acentos e espaços, então `Release 5.18` casa com `Release 5. 18 (29/09 a 12/10)`. Entram só os relativos do board `335` cujo **campo personalizado País** (`field_id` `217`) contenha o país escolhido (`Portugal` ou `Colômbia`, comparação normalizada) ou o valor **Todos**. **Card sem País preenchido não entra.** Cards do tipo Ticket ficam de fora. Também fica de fora o card cuja coluna atual ou última coluna é uma destas: `80228` (⛔ Cancelado), `124129` (Cancelado), `139956` (Cancelled). Classificação interna por tag/tipo continua a mesma; **no Markdown publicado** entram Principais Entregas (Novidades, Melhorias, Outros — incl. Story/Technical Story) e Correções. Infraestrutura fica de fora. Se nenhum card publicável sobrar, a tela mostra o cabeçalho e avisa. Seção sem cards não aparece. Cada card publicável entra como `### {título}`.
 
-| Classificação interna | Tag ou tipo | Sai no Markdown |
+| Classificação interna | `type_id` (board 335) | Sai no Markdown |
 | --- | --- | --- |
-| Novidades | `epic`, `feature`, `novidade`, `nova funcionalidade`, `story`, `technical story` | Principais Entregas |
-| Melhorias | `improvement`, `melhoria`, `ux` | Principais Entregas |
-| Correções | `bug`, `defect`, `correcao` | Correções Importantes |
-| Infraestrutura | `tech debt`, `debito tecnico`, `infra`, `refactor`, `infraestrutura` | Não |
-| Outros | Sem correspondência | Principais Entregas |
+| Novidades | `1` Story, `4` Epic, `11` Iniciativa, `12` Technical Story | Principais Entregas |
+| Melhorias | `13` Improvement | Principais Entregas |
+| Correções | `2` Bug | Correções Importantes |
+| Infraestrutura | `3` Technical Debt | Não |
+| Outros | Demais tipos (Task, Spike, Rework, Kaizen, …) | Principais Entregas |
+| Excluído | `37` Ticket | Não entra |
 
 Formato:
 
