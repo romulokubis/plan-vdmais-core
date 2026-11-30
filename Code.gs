@@ -3112,6 +3112,18 @@ function releaseNoteCountryFieldId() {
 }
 
 /**
+ * value_id do dropdown País → rótulo canônico.
+ * A API v2 devolve values[] só com value_id/position (sem texto).
+ */
+function releaseNoteCountryValueIdMap() {
+  return {
+    '617': 'Portugal',
+    '610': 'Colômbia',
+    '618': 'Todos'
+  };
+}
+
+/**
  * Normaliza payload pais → 'Portugal' | 'Colômbia' | ''.
  */
 function normalizeReleaseNoteCountry(pais) {
@@ -3121,28 +3133,60 @@ function normalizeReleaseNoteCountry(pais) {
   return '';
 }
 
+function pushUniquePaisLabel(labels, raw) {
+  var mapped = releaseNoteCountryValueIdMap()[String(raw)];
+  var label = mapped || String(raw || '').trim();
+  if (!label) return;
+  var key = normalizePlace(label);
+  if (!key) return;
+  var i;
+  for (i = 0; i < labels.length; i++) {
+    if (normalizePlace(labels[i]) === key) return;
+  }
+  labels.push(mapped || label);
+}
+
 /**
  * Lê valores do campo personalizado País no card (API v2 custom_fields).
+ * Dropdown REST: values[{value_id, position}] + display_value opcional.
  */
 function cardPaisLabels(card) {
   var labels = [];
   var fields = (card && (card.custom_fields || card.customFields)) || [];
   if (!Array.isArray(fields)) return labels;
   var wantedId = String(releaseNoteCountryFieldId());
+  var idMap = releaseNoteCountryValueIdMap();
   fields.forEach(function(field) {
     var id = String(field.field_id || field.fieldId || '');
     var name = normalizePlace(field.field_name || field.name || '');
     if (id !== wantedId && name !== 'pais') return;
+
+    if (field.display_value != null) pushUniquePaisLabel(labels, field.display_value);
+
+    var valueIds = field.value_ids || field.valueIds;
+    if (Array.isArray(valueIds)) {
+      valueIds.forEach(function(vid) { pushUniquePaisLabel(labels, vid); });
+    }
+
     var values = field.values;
     if (Array.isArray(values)) {
       values.forEach(function(v) {
-        var label = typeof v === 'string' ? v : (v && (v.name || v.value || v.label));
-        if (label) labels.push(String(label));
+        if (v == null) return;
+        if (typeof v === 'string' || typeof v === 'number') {
+          pushUniquePaisLabel(labels, v);
+          return;
+        }
+        if (typeof v !== 'object') return;
+        if (v.value_id != null && idMap[String(v.value_id)]) {
+          pushUniquePaisLabel(labels, v.value_id);
+        }
+        var text = v.name || v.value || v.label || v.display_value;
+        if (text != null) pushUniquePaisLabel(labels, text);
       });
-      return;
     }
-    var single = field.display_value || field.value || field.other_value;
-    if (single != null && String(single).trim()) labels.push(String(single).trim());
+
+    if (field.value != null) pushUniquePaisLabel(labels, field.value);
+    if (field.other_value != null) pushUniquePaisLabel(labels, field.other_value);
   });
   return labels;
 }
@@ -3402,7 +3446,16 @@ function getReleaseNotes(payload) {
       if (!title) return;
       if (!Array.isArray(card.tag_ids) || !Array.isArray(card.custom_fields)) {
         try {
-          var detail = businessmapGet(config, '/cards/' + card.card_id, '');
+          var detail;
+          try {
+            detail = businessmapGet(
+              config,
+              '/cards/' + card.card_id,
+              'fields=' + encodeURIComponent('card_id,tag_ids,custom_fields')
+            );
+          } catch (fieldsErr) {
+            detail = businessmapGet(config, '/cards/' + card.card_id, '');
+          }
           var data = (detail && detail.data) || {};
           if (!Array.isArray(card.tag_ids)) card.tag_ids = data.tag_ids || [];
           if (!Array.isArray(card.custom_fields)) card.custom_fields = data.custom_fields || [];
