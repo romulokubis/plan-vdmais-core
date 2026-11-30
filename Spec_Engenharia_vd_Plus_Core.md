@@ -172,20 +172,24 @@ Batman **não** é coluna: a UI deriva quem está de plantão cruzando a janela 
 
 ### `Planejamento_Deploys`
 
-Uma linha é o deploy de uma release em uma instância. Cada release da tribo costuma ter uma linha para Portugal e outra para a Colômbia.
+Uma linha é o deploy de uma release em uma instância. Cada release da tribo costuma ter uma linha para Portugal e outra para a Colômbia. **Fase A (hub):** cada deploy referencia a release mestre em `Controle_Releases`; a janela de desenvolvimento espelha a mestre; responsável + coresponsável são obrigatórios.
 
 | Coluna | Conteúdo |
 | --- | --- |
 | ID_Release | `REL-001`, `REL-002`, ... |
-| Release_Tribo_VD | Ex.: `Release 5.16` |
-| Data_inicio_release | Início da janela de desenvolvimento |
-| Data_fim_release | Fim da janela de desenvolvimento |
+| Release_Tribo_VD | Ex.: `Release 5.16` (canônico da mestre quando vinculado) |
+| Data_inicio_release | Início da janela (espelha a mestre quando há `Controle_Release_ID`) |
+| Data_fim_release | Fim da janela (espelha a mestre quando há vínculo) |
 | Release_Sistema | Versão no sistema de destino |
 | Data_Deploy | Data do deploy. Vazia quando `Em definição` |
-| Responsavel | E-mail |
+| Responsavel | E-mail (preenchido na criação; não altera na edição) |
 | Status | `Em definição`, `Agendado`, `Concluído` ou `Cancelado` |
 | Observacao | Texto livre |
 | Instancia | `Portugal` ou `Colômbia` |
+| Controle_Release_ID | `CR-xxx` da mestre (coluna **no fim**; obrigatório ao criar/editar) |
+| Coresponsavel | E-mail do coresponsável da squad (coluna **no fim**; obrigatório) |
+
+`ensureDeploysSheet` acrescenta as colunas hub sem mudar os índices 1–10. Na leitura, backfill opcional preenche `Controle_Release_ID` por match de `Release_Tribo_VD` com mestres ativas.
 
 ### `Ritos`
 
@@ -266,17 +270,20 @@ A validação roda no backend ao criar e ao editar. A mensagem de recusa diz o m
 Criar:
 
 - O ID é o maior número de `ID_Release` existente mais um, no formato `REL-000`.
+- Exige `Controle_Release_ID` (release mestre ativa) e `Coresponsavel` (e-mail da squad).
+- `Release_Tribo_VD`, `Data_inicio_release` e `Data_fim_release` vêm da mestre.
 - `Responsavel` é o e-mail da sessão.
 - `Status` nasce `Agendado`.
 
 Editar:
 
+- Mantém as mesmas obrigatoriedades de mestre e coresponsável; janela continua espelhando a mestre.
 - `Responsavel` mantém o valor original.
 - O status pode ser qualquer um dos quatro.
 
 Cancelar é exclusão lógica: o status vira `Cancelado`. Deploys cancelados não aparecem no calendário.
 
-O calendário lista os deploys agrupados por mês da `Data_Deploy`, ou da `Data_inicio_release` quando não há data de deploy, em ordem cronológica. Cada card mostra instância, release do sistema, status, release da tribo, janela de desenvolvimento e data do deploy.
+O calendário lista os deploys agrupados por mês da `Data_Deploy`, ou da `Data_inicio_release` quando não há data de deploy, em ordem cronológica. Cada card mostra instância, release do sistema, status, release da tribo, `Controle_Release_ID`, coresponsável (quando houver), janela de desenvolvimento e data do deploy.
 
 ## Releases & Batman (aba unificada)
 
@@ -370,7 +377,7 @@ O board da squad é **VD Plataforma Core**, id `335`, no workspace VS Internacio
 
 A categoria de cada card sai da primeira tag que casar com a tabela. Sem tag compatível, vale o nome do tipo do card. Comparação sem diferenciar maiúsculas e sem acento.
 
-O card da release fica no board `879` (Internacional VD - Nível 3 - Iniciativas), workflow `8641` (Programação de Releases). Os cards da squad se ligam a ele como item relativo, na seção Relativos e Dependências. Outras squads ligam seus cards como filhos, e esses filhos não entram. A tela escolhe uma linha de `Planejamento_Deploys` que não esteja cancelada. O backend procura nesse workflow, entre cards ativos e arquivados, o card cujo título começa com `Release_Tribo_VD`. A comparação ignora maiúsculas, acentos e espaços, então `Release 5.18` casa com `Release 5. 18 (29/09 a 12/10)`. Entram só os relativos que estão no board `335`. Cards do tipo Ticket ficam de fora. Também fica de fora o card cuja coluna atual ou última coluna é uma destas: `80228` (⛔ Cancelado), `124129` (Cancelado), `139956` (Cancelled). Se nenhum card sobrar, a tela mostra só o cabeçalho e avisa que a release não tem cards da squad. Seção sem cards não aparece. Cada card entra como uma linha com o título.
+O card da release fica no board `879` (Internacional VD - Nível 3 - Iniciativas), workflow `8641` (Programação de Releases). Os cards da squad se ligam a ele como item relativo, na seção Relativos e Dependências. Outras squads ligam seus cards como filhos, e esses filhos não entram. A tela escolhe uma **release mestre** em `Controle_Releases` (`getReleaseNotesOptions` / `getReleaseNotes` com `controleReleaseId`). A data do deploy no texto, quando houver, vem de um deploy vinculado (preferência Portugal). Legado: ainda aceita `id` de linha em `Planejamento_Deploys`. O backend procura no workflow, entre cards ativos e arquivados, o card cujo título começa com `Release_Tribo_VD` da mestre. A comparação ignora maiúsculas, acentos e espaços, então `Release 5.18` casa com `Release 5. 18 (29/09 a 12/10)`. Entram só os relativos que estão no board `335`. Cards do tipo Ticket ficam de fora. Também fica de fora o card cuja coluna atual ou última coluna é uma destas: `80228` (⛔ Cancelado), `124129` (Cancelado), `139956` (Cancelled). Se nenhum card sobrar, a tela mostra só o cabeçalho e avisa que a release não tem cards da squad. Seção sem cards não aparece. Cada card entra como uma linha com o título.
 
 | Categoria | Tag ou tipo |
 | --- | --- |
@@ -437,9 +444,9 @@ Enquanto o backend responde, o shell mostra o **vd+ Pulse Overlay** (`LoadingOve
 
 ## Em aberto
 
-Itens detalhados em `specs/backlog/`. Em especial:
+Itens detalhados em `specs/backlog/` (hoje sem item aberto). Feature priorizada ainda não implementada:
 
-- Controle de Releases como hub (centralizar deploys PT/CO, responsável/coresponsável, feriados/ausências por release; **Batman gravado na entidade release** e geração da escala a partir das releases) — ver `specs/backlog/controle-de-releases-hub.md`. A aba Batman já navega por release via `Escala_Sustentacao` + colunas `Release_Tribo_VD` / `Controle_Release_ID`.
+- **Controle de Releases como hub** — fases A (deploys→release) → B (overlays) → C (Batman na entidade; sem rodízio global). Spec: `specs/features/controle-de-releases-hub/spec.md`.
 
 ## Documentação SDD
 

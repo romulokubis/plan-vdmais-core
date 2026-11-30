@@ -261,6 +261,12 @@ window.CalendarModule = (function() {
 
               '<div>' +
                 '<h4 class="font-bold text-slate-900 dark:text-white text-sm leading-tight">' + dep.releaseTribo + '</h4>' +
+                (dep.controleReleaseId
+                  ? '<p class="text-[10px] font-mono text-slate-400 mt-0.5" title="Release mestre">' + dep.controleReleaseId + '</p>'
+                  : '') +
+                (dep.coresponsavel
+                  ? '<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" title="Coresponsável">' + dep.coresponsavel + '</p>'
+                  : '') +
               '</div>' +
             '</div>' +
 
@@ -316,8 +322,8 @@ window.CalendarModule = (function() {
 
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       state.deploys = [
-        { id: 'REL-001', releaseTribo: 'Release 5.16', releaseSistema: 'VD Core Microservice', dataInicio: '01/09/2026', dataFim: '15/09/2026', dataDeploy: '16/09/2026', status: 'Agendado', instancia: 'Portugal' },
-        { id: 'REL-002', releaseTribo: 'Release 5.17', releaseSistema: 'Portal Checkout', dataInicio: '16/09/2026', dataFim: '28/09/2026', dataDeploy: '29/09/2026', status: 'Agendado', instancia: 'Colômbia' }
+        { id: 'REL-001', releaseTribo: 'Release 5.16', releaseSistema: 'VD Core Microservice', dataInicio: '01/09/2026', dataFim: '15/09/2026', dataDeploy: '16/09/2026', status: 'Agendado', instancia: 'Portugal', controleReleaseId: 'CR-016', coresponsavel: 'bruno.costa@grupoboticario.com.br' },
+        { id: 'REL-002', releaseTribo: 'Release 5.17', releaseSistema: 'Portal Checkout', dataInicio: '16/09/2026', dataFim: '28/09/2026', dataDeploy: '29/09/2026', status: 'Agendado', instancia: 'Colômbia', controleReleaseId: 'CR-017', coresponsavel: 'ana.silva@grupoboticario.com.br' }
       ];
       renderDeploys();
       return;
