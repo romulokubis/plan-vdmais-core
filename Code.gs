@@ -3023,7 +3023,7 @@ function cardsByIds(config, ids) {
         'card_ids=' + chunk.join(','),
         'state=' + state,
         'per_page=1000',
-        'fields=' + encodeURIComponent('card_id,title,type_id,board_id,column_id,last_column_id,tag_ids,custom_fields')
+        'fields=' + encodeURIComponent('card_id,title,type_id,board_id,column_id,last_column_id')
       ].join('&'));
       businessmapRows(payload).forEach(function(card) {
         var key = String(card.card_id);
