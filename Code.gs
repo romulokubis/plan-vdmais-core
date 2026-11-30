@@ -2432,8 +2432,33 @@ function personOnSustainment(shifts, email, time) {
  */
 function getCapacity(payload) {
   try {
-    var start = parseSheetDate(payload && payload.inicio);
-    var end = parseSheetDate(payload && payload.fim);
+    var ss = getActiveDb();
+    if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
+
+    var controleReleaseId = String(payload && payload.controleReleaseId || '').trim();
+    var start = null;
+    var end = null;
+    var releaseMeta = null;
+
+    if (controleReleaseId) {
+      var master = findMasterReleaseById(ss, controleReleaseId);
+      if (!master) {
+        return JSON.stringify({ success: false, message: 'Release mestre ' + controleReleaseId + ' não encontrada.' });
+      }
+      if (String(master.status || '').toLowerCase() === 'cancelado') {
+        return JSON.stringify({ success: false, message: 'Release mestre cancelada não pode filtrar capacidade.' });
+      }
+      start = parseSheetDate(master.dataInicio);
+      end = parseSheetDate(master.dataFim);
+      releaseMeta = {
+        controleReleaseId: master.id,
+        releaseTribo: master.releaseTribo
+      };
+    } else {
+      start = parseSheetDate(payload && payload.inicio);
+      end = parseSheetDate(payload && payload.fim);
+    }
+
     if (!start || !end) {
       return JSON.stringify({ success: false, message: 'Informe o início e o fim do período.' });
     }
@@ -2445,9 +2470,6 @@ function getCapacity(payload) {
     if (span > 370) {
       return JSON.stringify({ success: false, message: 'O período máximo da consulta é de 370 dias.' });
     }
-
-    var ss = getActiveDb();
-    if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
 
     var people = loadCapacityPeople(ss);
 
@@ -2599,7 +2621,7 @@ function getCapacity(payload) {
       serie.push({ mes: key, horas: horas });
     });
 
-    return JSON.stringify({
+    var result = {
       success: true,
       inicio: formatSheetDate(start),
       fim: formatSheetDate(end),
@@ -2614,7 +2636,12 @@ function getCapacity(payload) {
         rituais: roundHours(waterfall.rituais)
       },
       meses: serie
-    });
+    };
+    if (releaseMeta) {
+      result.controleReleaseId = releaseMeta.controleReleaseId;
+      result.releaseTribo = releaseMeta.releaseTribo;
+    }
+    return JSON.stringify(result);
   } catch (e) {
     Logger.log('[Capacity] ' + e.toString());
     return JSON.stringify({ success: false, message: e.toString() });
@@ -3683,9 +3710,96 @@ function holidaysInWindow(start, end, holidayMap) {
   return list;
 }
 
+function loadSquadNameMap(ss) {
+  var map = {};
+  sheetRows(ss, 'Integrantes_Squad').forEach(function(row) {
+    var email = String(row[2] || '').trim().toLowerCase();
+    if (!email) return;
+    map[email] = String(row[1] || '').trim();
+  });
+  return map;
+}
+
 /**
- * Lista releases ativas + overlays (Batman, feriados do mês, dias úteis).
+ * Ausências ativas (não canceladas) para overlay por janela de release.
+ */
+function loadActiveAbsenceOverlays(ss) {
+  var list = [];
+  sheetRows(ss, 'Ausencias_e_Eventos').forEach(function(row) {
+    var item = readAbsenceRow(row);
+    if (!item.email || item.status === 'Cancelado') return;
+    var from = parseSheetDate(item.dataInicio);
+    var to = parseSheetDate(item.dataFim);
+    if (!from || !to) return;
+    list.push({
+      id: item.id || '',
+      email: item.email,
+      dataInicio: from,
+      dataFim: to,
+      tipo: item.tipo || '',
+      modalidade: item.modalidade || '',
+      horas: item.horas || ''
+    });
+  });
+  return list;
+}
+
+function absencesInWindow(absences, start, end, nameMap) {
+  var list = [];
+  (absences || []).forEach(function(a) {
+    if (!rangesIntersect(a.dataInicio, a.dataFim, start, end)) return;
+    list.push({
+      id: a.id || '',
+      email: a.email,
+      nome: (nameMap && nameMap[a.email]) || '',
+      dataInicio: formatSheetDate(a.dataInicio),
+      dataFim: formatSheetDate(a.dataFim),
+      tipo: a.tipo || '',
+      modalidade: a.modalidade || '',
+      horas: a.horas || ''
+    });
+  });
+  list.sort(function(a, b) {
+    var da = parseSheetDate(a.dataInicio);
+    var db = parseSheetDate(b.dataInicio);
+    return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+  });
+  return list;
+}
+
+/**
+ * Resumo de capacidade na janela da mestre (reusa getCapacity).
+ */
+function capacityImpactForWindow(start, end) {
+  try {
+    var parsed = JSON.parse(getCapacity({
+      inicio: formatSheetDate(start),
+      fim: formatSheetDate(end)
+    }));
+    if (!parsed || !parsed.success) {
+      return { ok: false, message: (parsed && parsed.message) || 'Falha ao calcular impacto.' };
+    }
+    var base = Number(parsed.descontos && parsed.descontos.base) || 0;
+    var total = Number(parsed.total) || 0;
+    var reducaoPct = base > 0 ? Math.round((1 - (total / base)) * 1000) / 10 : 0;
+    return {
+      ok: true,
+      inicio: parsed.inicio,
+      fim: parsed.fim,
+      jornada: parsed.jornada,
+      total: parsed.total,
+      descontos: parsed.descontos,
+      reducaoPct: reducaoPct
+    };
+  } catch (e) {
+    return { ok: false, message: e.toString() };
+  }
+}
+
+/**
+ * Lista releases ativas + overlays (Batman, feriados, ausências, impacto).
  * yearMonth opcional: "YYYY-MM" (filtra detalhes; grade ainda recebe feriados do mês).
+ * Fase B: ausenciasNaJanela em todas; impacto só nas que cruzam o mês (custo).
  */
 function getReleaseControls(yearMonth) {
   try {
@@ -3694,6 +3808,8 @@ function getReleaseControls(yearMonth) {
 
     var loaded = loadControleReleaseRows(ss);
     var turns = loadEscalaTurnsForOverlay(ss);
+    var nameMap = loadSquadNameMap(ss);
+    var absences = loadActiveAbsenceOverlays(ss);
 
     var viewYear = new Date().getFullYear();
     var viewMonth = new Date().getMonth();
@@ -3732,7 +3848,7 @@ function getReleaseControls(yearMonth) {
       }
 
       var touchesMonth = rangesIntersect(start, end, monthStart, monthEnd);
-      releases.push({
+      var entry = {
         id: item.id,
         releaseTribo: item.releaseTribo,
         dataInicio: formatSheetDate(start),
@@ -3745,8 +3861,25 @@ function getReleaseControls(yearMonth) {
         diasUteis: countBusinessDaysInWindow(start, end, holidayMap),
         batmans: batmansForWindow(turns, start, end, item.id),
         feriadosNaJanela: holidaysInWindow(start, end, holidayMap),
+        ausenciasNaJanela: absencesInWindow(absences, start, end, nameMap),
         touchesMonth: !!touchesMonth
-      });
+      };
+
+      if (touchesMonth) {
+        var impact = capacityImpactForWindow(start, end);
+        if (impact.ok) {
+          entry.impacto = {
+            total: impact.total,
+            jornada: impact.jornada,
+            descontos: impact.descontos,
+            reducaoPct: impact.reducaoPct
+          };
+        } else {
+          entry.impacto = { erro: impact.message || 'Indisponível' };
+        }
+      }
+
+      releases.push(entry);
     });
 
     releases.sort(function(a, b) {

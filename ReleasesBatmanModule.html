@@ -20,6 +20,15 @@
 .dark .rb-chip-batman { background: rgba(120, 53, 15, 0.35); color: #fde68a; border-color: #b45309; }
 .rb-chip-holiday { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
 .dark .rb-chip-holiday { background: rgba(136, 19, 55, 0.35); color: #fecdd3; border-color: #9f1239; }
+.rb-chip-absence { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+.dark .rb-chip-absence { background: rgba(12, 74, 110, 0.4); color: #bae6fd; border-color: #0284c7; }
+.rb-impact {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem;
+  margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+.rb-impact-metric { font-size: 10px; color: #64748b; }
+.rb-impact-metric strong { display: block; margin-top: 2px; font-size: 12px; color: #0f172a; }
+.dark .rb-impact-metric strong { color: #e2e8f0; }
 .rb-import-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; }
 .rb-import-row:hover { background: rgba(148, 163, 184, 0.12); }
 .rb-import-row input { margin-top: 2px; flex-shrink: 0; }
@@ -595,6 +604,53 @@ window.ReleasesBatmanModule = (function() {
     });
   }
 
+  function formatImpactDays(hours, jornada) {
+    var j = Number(jornada) > 0 ? Number(jornada) : 7.5;
+    return (Number(hours || 0) / j).toLocaleString('pt-BR', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }) + ' dias';
+  }
+
+  function renderReleaseOverlays(r) {
+    var hols = (r.feriadosNaJanela || []).map(function(h) {
+      return '<span class="rb-chip rb-chip-holiday" title="' + escapeHtml(h.nome || '') + '">' +
+        escapeHtml(h.data) + ' · ' + escapeHtml(h.curto || h.nome || 'Feriado') + '</span>';
+    }).join('');
+    var abs = (r.ausenciasNaJanela || []).map(function(a) {
+      var who = a.nome || a.email || 'Ausência';
+      var tip = (a.tipo ? a.tipo + ' · ' : '') + escapeHtml(a.dataInicio) + ' → ' + escapeHtml(a.dataFim);
+      return '<span class="rb-chip rb-chip-absence" title="' + tip + '">' + escapeHtml(who) +
+        (a.tipo ? ' · ' + escapeHtml(a.tipo) : '') + '</span>';
+    }).join('');
+    var parts = [];
+    if (hols) {
+      parts.push('<p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-2 mb-1">Feriados / pontes na janela</p>' +
+        '<div class="flex flex-wrap gap-1">' + hols + '</div>');
+    }
+    if (abs) {
+      parts.push('<p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-2 mb-1">Ausências na janela</p>' +
+        '<div class="flex flex-wrap gap-1">' + abs + '</div>');
+    }
+    if (!hols && !(r.ausenciasNaJanela || []).length) {
+      parts.push('<p class="text-[10px] text-slate-400 mt-2">Sem feriados P1 nem ausências intersectando a janela.</p>');
+    }
+    var impact = r.impacto;
+    if (impact && !impact.erro) {
+      var d = impact.descontos || {};
+      parts.push(
+        '<div class="rb-impact" title="Capacidade efetiva na janela da release mestre">' +
+          '<div class="rb-impact-metric">Efetivos<strong style="color:#008775">' + escapeHtml(formatImpactDays(impact.total, impact.jornada)) + '</strong></div>' +
+          '<div class="rb-impact-metric">Redução<strong>' + escapeHtml(String(impact.reducaoPct != null ? impact.reducaoPct : '—')) + '%</strong></div>' +
+          '<div class="rb-impact-metric">− Ausências<strong>' + escapeHtml(formatImpactDays(d.ausencias, impact.jornada)) + '</strong></div>' +
+        '</div>'
+      );
+    } else if (impact && impact.erro) {
+      parts.push('<p class="text-[10px] text-amber-700 dark:text-amber-300 mt-2">Impacto: ' + escapeHtml(impact.erro) + '</p>');
+    }
+    return parts.join('');
+  }
+
   function renderReleasesList() {
     var items = state.releases.filter(releaseTouchesViewMonth);
     var count = document.getElementById('rbListCount');
@@ -611,6 +667,8 @@ window.ReleasesBatmanModule = (function() {
       var batHtml = bat
         ? '<span class="rb-chip rb-chip-batman" title="Batman da release">🦇 ' + escapeHtml(bat) + '</span>'
         : '<span class="text-[10px] text-slate-400">Sem Batman vinculado</span>';
+      var holidayCount = (r.feriadosNaJanela || []).length;
+      var absenceCount = (r.ausenciasNaJanela || []).length;
       var actions = state.canEdit
         ? '<div class="flex gap-2 shrink-0">' +
             '<button type="button" onclick="ReleasesBatmanModule.openForm(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Editar</button>' +
@@ -622,14 +680,18 @@ window.ReleasesBatmanModule = (function() {
           '<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">' +
             '<div class="flex items-start gap-3 min-w-0">' +
               '<span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + '"></span>' +
-              '<div>' +
+              '<div class="min-w-0">' +
                 '<div class="flex flex-wrap items-center gap-2 mb-1">' +
                   '<h4 class="text-sm font-bold text-slate-900 dark:text-white">' + escapeHtml(r.releaseTribo) + '</h4>' +
                   '<span class="text-[10px] font-mono text-slate-400">' + escapeHtml(r.id) + '</span>' +
                 '</div>' +
                 '<p class="text-xs text-slate-500 font-mono">' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) +
-                  ' · <span class="font-semibold text-[#008775]">' + (r.diasUteis || 0) + ' dias úteis</span></p>' +
+                  ' · <span class="font-semibold text-[#008775]">' + (r.diasUteis || 0) + ' dias úteis</span>' +
+                  (holidayCount ? ' · <span class="text-rose-600 font-semibold">' + holidayCount + ' feriado(s)</span>' : '') +
+                  (absenceCount ? ' · <span class="text-sky-700 dark:text-sky-300 font-semibold">' + absenceCount + ' ausência(s)</span>' : '') +
+                '</p>' +
                 '<div class="mt-2">' + batHtml + '</div>' +
+                renderReleaseOverlays(r) +
               '</div>' +
             '</div>' + actions +
           '</div>' +

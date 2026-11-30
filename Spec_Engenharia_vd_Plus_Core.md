@@ -293,12 +293,12 @@ Ordem da tela:
 
 1. **Hero** — Batman da vez (turno que contém hoje) + chip da release vinculada.
 2. **Calendário mensal** — semana **DOM→SÁB**; faixas de release só em dias úteis; feriados P1 só em dia útil; chip Batman só em dia útil com release (regra unificada: turno que contém o dia; se vários, prefere `Controle_Release_ID` da release do dia).
-3. **Releases do período** — cards com janela, dias úteis e **Batman da release** (turno com `Controle_Release_ID` = id; fallback overlap).
+3. **Releases do período** — cards com janela, dias úteis, **Batman da release**, overlays de **feriados/pontes P1** e **ausências** que intersectam a janela, e **impacto** (capacidade efetiva / % de redução via mesmas regras de `getCapacity`).
 4. **Cronograma por release** — cards de próximos + histórico colapsável (layout da antiga Escala).
 
 Ações: **Nova release**, **Importar BM** (`canEdit`), **Gerar turnos** (`Tech Manager`, com select opcional de release → janela exata + vínculo gravado).
 
-Backend: `getEscalaBatman`, `getReleaseControls`, `regenerateBatmanSchedule`, `saveReleaseControl`, `updateReleaseControl`, `cancelReleaseControl`, `previewImportReleasesFromBusinessmap`, `confirmImportReleasesFromBusinessmap`.
+Backend: `getEscalaBatman`, `getReleaseControls` (com `ausenciasNaJanela` + `impacto` nas que cruzam o mês), `regenerateBatmanSchedule`, `saveReleaseControl`, `updateReleaseControl`, `cancelReleaseControl`, `previewImportReleasesFromBusinessmap`, `confirmImportReleasesFromBusinessmap`. `getCapacity` aceita `controleReleaseId` para usar só a janela da mestre.
 
 ## Escala de sustentação
 
@@ -356,6 +356,8 @@ Feriado casa pelo texto, sem diferenciar maiúsculas nem acento:
 Cidade ou estado novo passa a valer quando existe na pessoa e numa linha de feriado. Não há lista fechada no código. Pessoa sem estado não recebe feriado estadual. Pessoa sem cidade não recebe feriado municipal.
 
 A tela mostra o período, os dias efetivos e o waterfall (base, feriados, ausências, Batman, ritos) em dias. Conversão: horas ÷ `jornada` (7,5). Uma casa decimal e sufixo `dias`. Não há lista por pessoa. `getCapacity` devolve horas (`jornada`, waterfall, `meses[].horas`) sem acumulado, sem nome nem papel.
+
+**Filtro por release mestre (fase B):** o seletor **Release mestre** preenche início/fim com a janela de `Controle_Releases` e chama `getCapacity({ controleReleaseId })`. Com release selecionada, as datas manuais ficam bloqueadas; **Este mês** volta ao período manual.
 
 O gráfico mostra os dias efetivos de cada mês (horas ÷ jornada). Sem soma acumulada entre meses. A repartição mensal usa as horas restantes após os cortes; ritos raros pesam só nos meses em que caem.
 
@@ -446,7 +448,7 @@ Enquanto o backend responde, o shell mostra o **vd+ Pulse Overlay** (`LoadingOve
 
 Itens detalhados em `specs/backlog/` (hoje sem item aberto). Feature priorizada ainda não implementada:
 
-- **Controle de Releases como hub** — fases A (deploys→release) → B (overlays) → C (Batman na entidade; sem rodízio global). Spec: `specs/features/controle-de-releases-hub/spec.md`.
+- **Controle de Releases como hub** — fases A+B entregues; **C** Batman na entidade (sem rodízio global) pendente. Spec: `specs/features/controle-de-releases-hub/spec.md`.
 
 ## Documentação SDD
 

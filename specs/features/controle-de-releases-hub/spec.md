@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Status | `em implementação` (fase A) |
+| Status | `em implementação` (fase B) |
 | Spec de produto | Atualizar `Spec_Engenharia_vd_Plus_Core.md` na implementação |
 | Módulos | `ReleasesBatmanModule.html`, `CalendarModule.html`, `DeployModal.html`, `CapacityModule.html`, `ReleaseNotesModule.html`; `Code.gs` |
 | Abas / dados | `Controle_Releases` (mestre), `Planejamento_Deploys`, `Escala_Sustentacao`, `Ausencias_e_Eventos`, feriados |
@@ -126,9 +126,9 @@ Estender / criar conforme fases: persistência de vínculo deploy↔CR, `Corespo
 - [x] Migração não quebra deploys/release notes legados durante transição (backfill + payload `id` legado)
 
 ### Fase B
-- [ ] UI da release mostra feriados P1 e ausências na janela
-- [ ] Capacidade pode filtrar só pela release mestre
-- [ ] Impacto básico (redução) visível no detalhe da release
+- [x] UI da release mostra feriados P1 e ausências na janela (`feriadosNaJanela` + `ausenciasNaJanela`)
+- [x] Capacidade pode filtrar só pela release mestre (`controleReleaseId` / seletor na aba)
+- [x] Impacto básico (redução) visível no detalhe da release (`impacto` via `getCapacity`)
 
 ### Fase C
 - [ ] Batman gravado em `Controle_Releases`
