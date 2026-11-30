@@ -3106,12 +3106,54 @@ function releaseNoteCategory(tags, typeName) {
   return 'Outros';
 }
 
+/** Tags de país na Businessmap (nome canônico). */
+function releaseNoteCountryTags() {
+  return ['Portugal', 'Colômbia'];
+}
+
+/**
+ * Normaliza payload pais → 'Portugal' | 'Colômbia' | ''.
+ */
+function normalizeReleaseNoteCountry(pais) {
+  var key = normalizePlace(pais);
+  if (key === 'portugal') return 'Portugal';
+  if (key === 'colombia') return 'Colômbia';
+  return '';
+}
+
+/**
+ * Card entra no note do país se tiver a tag correspondente.
+ * Sem tag Portugal/Colômbia → nunca entra.
+ */
+function cardMatchesReleaseNoteCountry(tagLabels, countryCanonical) {
+  var wanted = normalizeReleaseNoteCountry(countryCanonical);
+  if (!wanted) return false;
+  var wantedKey = normalizePlace(wanted);
+  var labels = tagLabels || [];
+  var i;
+  for (i = 0; i < labels.length; i++) {
+    if (normalizePlace(labels[i]) === wantedKey) return true;
+  }
+  return false;
+}
+
+function pickDeployForCountry(linkedDeploys, countryCanonical) {
+  var wanted = normalizeReleaseNoteCountry(countryCanonical);
+  var preferred = null;
+  (linkedDeploys || []).forEach(function(d) {
+    var inst = normalizeReleaseNoteCountry(d.instancia);
+    if (wanted && inst === wanted) preferred = d;
+  });
+  return preferred;
+}
+
 /**
  * Formato executivo enxuto:
  * Principais Entregas = Novidades + Melhorias + Outros (ex.: Story sem tag).
  * Correções = Correções. Infraestrutura não entra no texto.
+ * countryLabel opcional: 'Portugal' | 'Colômbia' no título.
  */
-function buildReleaseNotesText(releaseName, deployDate, grouped) {
+function buildReleaseNotesText(releaseName, deployDate, grouped, countryLabel) {
   var principais = []
     .concat(grouped['Novidades'] || [])
     .concat(grouped['Melhorias'] || [])
@@ -3120,24 +3162,28 @@ function buildReleaseNotesText(releaseName, deployDate, grouped) {
   principais.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
   correcoes.sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
 
+  var title = '# Atualização Plataforma VD+ — ' + releaseDisplayName(releaseName);
+  var country = normalizeReleaseNoteCountry(countryLabel);
+  if (country) title += ' (' + country + ')';
+
   var lines = [
-    '# Atualização Plataforma VD+ — ' + releaseDisplayName(releaseName),
+    title,
     '**Data de Deploy:** ' + (deployDate ? releaseDisplayDate(deployDate) : '')
   ];
 
   if (principais.length) {
     lines.push('');
     lines.push('## 🚀 Principais Entregas (Impacto no Negócio)');
-    principais.forEach(function(title) {
-      lines.push('### ' + title);
+    principais.forEach(function(titleItem) {
+      lines.push('### ' + titleItem);
     });
   }
 
   if (correcoes.length) {
     lines.push('');
     lines.push('## 🐛 Correções Importantes (Bugs Resolvidos)');
-    correcoes.forEach(function(title) {
-      lines.push('### ' + title);
+    correcoes.forEach(function(titleItem) {
+      lines.push('### ' + titleItem);
     });
   }
 
@@ -3244,245 +3290,135 @@ function getReleaseNotesOptions() {
 
 
 /**
-
- * payload preferido: { controleReleaseId: 'CR-xxx' }
-
- * legado: { id: 'REL-xxx' } (linha de Planejamento_Deploys)
-
+ * payload preferido: { controleReleaseId: 'CR-xxx', pais: 'Portugal'|'Colômbia' }
+ * legado: { id: 'REL-xxx', pais }
+ * Cards sem tag de país não entram. Tags canônicas: Portugal, Colômbia.
  */
-
 function getReleaseNotes(payload) {
-
   try {
-
     var controleReleaseId = String(payload && payload.controleReleaseId || '').trim();
-
     var deployId = String(payload && payload.id || '').trim();
-
-
+    var country = normalizeReleaseNoteCountry(payload && payload.pais);
+    if (!country) {
+      return JSON.stringify({ success: false, message: 'Selecione o país (Portugal ou Colômbia).' });
+    }
 
     var listed = JSON.parse(getDeploysScheduled());
-
     if (!listed.success) return JSON.stringify(listed);
-
     var deploys = listed.data || [];
 
-
-
     var releaseTribo = '';
-
     var dataDeploy = '';
-
-    var instancia = '';
-
+    var instancia = country;
     var resultId = '';
-
-
+    var linked = [];
 
     if (controleReleaseId) {
-
       var ss = getActiveDb();
-
       if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
-
       var master = findMasterReleaseById(ss, controleReleaseId);
-
       if (!master) {
-
         return JSON.stringify({ success: false, message: 'Release mestre ' + controleReleaseId + ' não encontrada.' });
-
       }
-
       releaseTribo = master.releaseTribo;
-
       resultId = master.id;
-
-      var linked = deploys.filter(function(d) {
-
+      linked = deploys.filter(function(d) {
         return String(d.controleReleaseId || '').trim() === master.id
-
           || (!d.controleReleaseId && releaseMatchKey(d.releaseTribo) === releaseMatchKey(master.releaseTribo));
-
       });
-
-      var preferred = null;
-
-      linked.forEach(function(d) {
-
-        if (!preferred) preferred = d;
-
-        if (String(d.instancia || '').toLowerCase().indexOf('portugal') !== -1) preferred = d;
-
-      });
-
-      if (preferred) {
-
-        dataDeploy = preferred.dataDeploy;
-
-        instancia = preferred.instancia;
-
-      }
-
     } else if (deployId) {
-
       var deploy = null;
-
       deploys.forEach(function(item) {
-
         if (item.id === deployId) deploy = item;
-
       });
-
       if (!deploy) {
-
         return JSON.stringify({ success: false, message: 'A release não está na planilha.' });
-
       }
-
       releaseTribo = deploy.releaseTribo;
-
-      dataDeploy = deploy.dataDeploy;
-
-      instancia = deploy.instancia;
-
       resultId = deploy.controleReleaseId || deploy.id;
-
+      linked = deploys.filter(function(d) {
+        return String(d.controleReleaseId || '').trim() === String(deploy.controleReleaseId || '').trim()
+          || releaseMatchKey(d.releaseTribo) === releaseMatchKey(deploy.releaseTribo);
+      });
+      if (!linked.length) linked = [deploy];
     } else {
-
       return JSON.stringify({ success: false, message: 'Selecione uma release.' });
-
     }
 
-
+    var preferred = pickDeployForCountry(linked, country);
+    if (preferred) {
+      dataDeploy = preferred.dataDeploy;
+      instancia = preferred.instancia || country;
+    }
 
     var config = businessmapConfig();
-
     if (!config) {
-
       return JSON.stringify({ success: false, message: 'Configure BUSINESSMAP_BASE_URL e BUSINESSMAP_API_KEY nas Script Properties.' });
-
     }
 
-
-
     var releaseCard = findReleaseCard(config, releaseTribo);
-
     var ids = relativeCardIds(config, releaseCard);
-
     var typeNames = boardTypeNameMap(config);
-
     var tagNames = tagLabelMap(config);
-
     var grouped = {};
-
     releaseNoteCategories().forEach(function(category) { grouped[category.nome] = []; });
-
     var squadBoard = String(releaseNoteRules().squadBoardId);
-
     var total = 0;
-
-
+    var skippedNoCountry = 0;
 
     cardsByIds(config, ids).forEach(function(card) {
-
       if (String(card.board_id) !== squadBoard) return;
-
       if (isCancelledThroughputCard(card)) return;
-
       var typeName = typeNames[String(card.type_id)];
-
       if (isExcludedReleaseType(card.type_id, typeName)) return;
-
       var title = String(card.title || '').trim();
-
       if (!title) return;
-
       if (!card.tag_ids) {
-
         try {
-
           var detail = businessmapGet(config, '/cards/' + card.card_id, '');
-
           card.tag_ids = (detail.data && detail.data.tag_ids) || [];
-
         } catch (e) {
-
           Logger.log('[ReleaseNotes] card ' + card.card_id + ' ' + (e.message || e.toString()));
-
           card.tag_ids = [];
-
         }
-
       }
-
-      var category = releaseNoteCategory(cardTagNames(card, tagNames), typeName);
-
+      var labels = cardTagNames(card, tagNames);
+      if (!cardMatchesReleaseNoteCountry(labels, country)) {
+        skippedNoCountry++;
+        return;
+      }
+      var category = releaseNoteCategory(labels, typeName);
       grouped[category].push(title);
-
     });
-
-
 
     Object.keys(grouped).forEach(function(name) {
-
       grouped[name].sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
-
     });
-
     total = releaseNotesPublishedCount(grouped);
 
-
+    var aviso = '';
+    if (!total) {
+      aviso = 'Nenhum card com tag "' + country + '" (entrega/correção, fora Ticket, cancelado e infra) está ligado a esta release.';
+    }
 
     return JSON.stringify({
-
       success: true,
-
       id: resultId,
-
       controleReleaseId: controleReleaseId || '',
-
       release: releaseTribo,
-
       dataDeploy: dataDeploy,
-
       instancia: instancia,
-
+      pais: country,
       total: total,
-
-      aviso: total ? '' : 'Nenhum card de entrega ou correção do VD Plataforma Core (fora Ticket, cancelado e infra) está ligado a esta release.',
-
-      texto: buildReleaseNotesText(releaseTribo, dataDeploy, grouped)
-
+      skippedNoCountry: skippedNoCountry,
+      aviso: aviso,
+      texto: buildReleaseNotesText(releaseTribo, dataDeploy, grouped, country)
     });
-
   } catch (e) {
-
     Logger.log('[ReleaseNotes] ' + e.toString());
-
     return JSON.stringify({ success: false, message: e.message || e.toString() });
-
   }
-
 }
-
-/**
- * ========== Controle de Releases ==========
- * Aba Controle_Releases; Batman na entidade (fase C) + espelho Escala_Sustentacao; import BM.
- */
-
-var CONTROLE_RELEASES_CORE_HEADERS = [
-  'ID', 'Release_Tribo_VD', 'Data_Inicio', 'Data_Fim',
-  'Origem', 'Businessmap_Card_Id', 'Status', 'Observacao', 'Atualizado_Em'
-];
-
-var CONTROLE_RELEASES_HUB_HEADERS = [
-  'Batman_Email',
-  'Batman_Nome'
-];
-
-/**
- * Garante Controle_Releases; colunas hub Batman no fim (não altera índices 1–9).
- */
 function ensureControleReleasesSheet(ss) {
   var sheet = ss.getSheetByName('Controle_Releases');
   if (!sheet) {
