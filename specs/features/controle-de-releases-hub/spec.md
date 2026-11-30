@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Status | `em implementação` (fase B) |
+| Status | `implementada` (fases A+B+C) |
 | Spec de produto | Atualizar `Spec_Engenharia_vd_Plus_Core.md` na implementação |
 | Módulos | `ReleasesBatmanModule.html`, `CalendarModule.html`, `DeployModal.html`, `CapacityModule.html`, `ReleaseNotesModule.html`; `Code.gs` |
 | Abas / dados | `Controle_Releases` (mestre), `Planejamento_Deploys`, `Escala_Sustentacao`, `Ausencias_e_Eventos`, feriados |
@@ -131,9 +131,9 @@ Estender / criar conforme fases: persistência de vínculo deploy↔CR, `Corespo
 - [x] Impacto básico (redução) visível no detalhe da release (`impacto` via `getCapacity`)
 
 ### Fase C
-- [ ] Batman gravado em `Controle_Releases`
-- [ ] Geração/espelho de escala só a partir de atribuições por release (sem rodízio global)
-- [ ] Aba Releases & Batman lê Batman da entidade (com fallback documentado só para legado)
+- [x] Batman gravado em `Controle_Releases` (`Batman_Email` / `Batman_Nome`)
+- [x] Geração/espelho de escala só a partir de atribuições por release (sem rodízio global)
+- [x] Aba Releases & Batman lê Batman da entidade (com fallback documentado só para legado)
 
 ## Notas de implementação
 
