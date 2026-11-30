@@ -21,7 +21,8 @@ Permitir que integrantes registrem férias/licenças (dias) e ausências parciai
 6. Cancelar é exclusão lógica (`Status = Cancelado`).
 7. Lista filtra por **ano** (obrigatório) e **mês** (opcional). Sem mês, retorna todas as ausências ativas que cruzam o ano.
 8. Critério de inclusão: período `[Data_Inicio, Data_Fim]` sobrepõe o intervalo do filtro (ano ou mês/ano).
-9. Com mês em branco, a tela agrupa as linhas por mês do ano filtrado (só meses com dados). Ausência que começa no ano anterior e atravessa o ano filtrado aparece em janeiro.
+9. Com mês em branco, a tela agrupa os cards por mês do ano filtrado (só meses com dados). Ausência que começa no ano anterior e atravessa o ano filtrado aparece em janeiro.
+10. Lista em grade de cards (padrão visual alinhado a Feriados & Recesso).
 
 ## Permissões
 
