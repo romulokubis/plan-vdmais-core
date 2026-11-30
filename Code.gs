@@ -620,10 +620,54 @@ function getSquadMembers() {
 }
 
 /**
- * Lista ausências ativas.
+ * Intervalo [início, fim] do filtro de ausências.
+ * year obrigatório; month 1–12 opcional (vazio = ano inteiro).
  */
-function getAbsences() {
+function getAbsenceFilterRange(year, month) {
+  var y = parseInt(year, 10);
+  if (isNaN(y) || y < 1970 || y > 2100) {
+    return { ok: false, message: 'Informe um ano válido para filtrar as ausências.' };
+  }
+
+  var m = null;
+  if (month !== null && month !== undefined && String(month).trim() !== '') {
+    m = parseInt(month, 10);
+    if (isNaN(m) || m < 1 || m > 12) {
+      return { ok: false, message: 'Informe um mês válido (1–12) ou deixe em branco.' };
+    }
+  }
+
+  var rangeStart;
+  var rangeEnd;
+  if (m === null) {
+    rangeStart = new Date(y, 0, 1);
+    rangeEnd = new Date(y, 11, 31);
+  } else {
+    rangeStart = new Date(y, m - 1, 1);
+    rangeEnd = new Date(y, m, 0);
+  }
+
+  return { ok: true, year: y, month: m, rangeStart: rangeStart, rangeEnd: rangeEnd };
+}
+
+function absenceOverlapsRange(item, rangeStart, rangeEnd) {
+  var start = parseSheetDate(item.dataInicio);
+  var end = parseSheetDate(item.dataFim);
+  if (!start || !end) return false;
+  return start.getTime() <= rangeEnd.getTime() && end.getTime() >= rangeStart.getTime();
+}
+
+/**
+ * Lista ausências ativas filtradas por ano (obrigatório) e mês (opcional).
+ * Sem mês, retorna todas as ausências que cruzam o ano.
+ */
+function getAbsences(year, month) {
   try {
+    var filter = getAbsenceFilterRange(year, month);
+    if (!filter.ok) {
+      return JSON.stringify({ success: false, message: filter.message });
+    }
+
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
 
@@ -641,6 +685,7 @@ function getAbsences() {
       var item = readAbsenceRow(data[i]);
       if (!item.email) continue;
       if (item.status === 'Cancelado') continue;
+      if (!absenceOverlapsRange(item, filter.rangeStart, filter.rangeEnd)) continue;
       item.nome = nameByEmail[item.email] || item.email;
       item.sheetRow = i + 1;
       items.push(item);
@@ -653,7 +698,11 @@ function getAbsences() {
       return String(a.dataInicio).localeCompare(String(b.dataInicio));
     });
 
-    return JSON.stringify({ success: true, data: items });
+    return JSON.stringify({
+      success: true,
+      data: items,
+      filter: { year: filter.year, month: filter.month }
+    });
   } catch (e) {
     return JSON.stringify({ success: false, message: e.toString() });
   }
