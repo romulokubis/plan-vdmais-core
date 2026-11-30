@@ -163,12 +163,14 @@ Uma linha é a **release tribal** (janela de desenvolvimento), independente do d
 | Status | `Ativo` ou `Cancelado` |
 | Observacao | Texto livre |
 | Atualizado_Em | Data/hora da última edição ou sync (gravado pelo backend) |
+| Batman_Email | E-mail do plantonista da release (coluna **no fim**; fase C) |
+| Batman_Nome | Nome exibido (coluna **no fim**; fase C) |
 
-Criar / editar / cancelar pela aba **Controle de Releases**, quem tem `canEdit`. Cancelar é exclusão lógica (`Status = Cancelado`).
+Criar / editar / cancelar pela aba **Releases & Batman**, quem tem `canEdit`. Atribuir Batman: `Tech Manager`. Cancelar é exclusão lógica (`Status = Cancelado`).
 
-Import Businessmap (board `879`, workflow `8641`): dry-run obrigatório lista **todas** as releases elegíveis (criar / atualizar / ignorar). Na confirmação o usuário **seleciona** quais aplicar; o servidor revalida e só **cria**/**atualiza** as marcadas (`Data_Inicio`/`Data_Fim`/`Businessmap_Card_Id`/`Origem`). Não altera `Observacao` nem reativa cancelados. Datas preferem campos do card; se faltarem, parse do intervalo no título (ex.: `Release 5.18 (29/09 a 12/10)`).
+Import Businessmap (board `879`, workflow `8641`): dry-run obrigatório lista **todas** as releases elegíveis (criar / atualizar / ignorar). Na confirmação o usuário **seleciona** quais aplicar; o servidor revalida e só **cria**/**atualiza** as marcadas (`Data_Inicio`/`Data_Fim`/`Businessmap_Card_Id`/`Origem`). Não altera `Observacao`/Batman nem reativa cancelados. Datas preferem campos do card; se faltarem, parse do intervalo no título (ex.: `Release 5.18 (29/09 a 12/10)`).
 
-Batman **não** é coluna: a UI deriva quem está de plantão cruzando a janela com `Escala_Sustentacao`.
+**Batman (fase C):** fonte preferencial = colunas da entidade. A escala recebe um **espelho** (1 turno com `Controle_Release_ID`) para hero/cronograma/capacidade. Sem Batman na entidade, a UI ainda pode derivar da escala (legado).
 
 ### `Planejamento_Deploys`
 
@@ -293,12 +295,12 @@ Ordem da tela:
 
 1. **Hero** — Batman da vez (turno que contém hoje) + chip da release vinculada.
 2. **Calendário mensal** — semana **DOM→SÁB**; faixas de release só em dias úteis; feriados P1 só em dia útil; chip Batman só em dia útil com release (regra unificada: turno que contém o dia; se vários, prefere `Controle_Release_ID` da release do dia).
-3. **Releases do período** — cards com janela, dias úteis, **Batman da release**, overlays de **feriados/pontes P1** e **ausências** que intersectam a janela, e **impacto** (capacidade efetiva / % de redução via mesmas regras de `getCapacity`).
-4. **Cronograma por release** — cards de próximos + histórico colapsável (layout da antiga Escala).
+3. **Releases do período** — cards com janela, dias úteis, **Batman da entidade** (`Batman_Email` / `Batman_Nome`; fallback escala só para legado), overlays de **feriados/pontes P1** e **ausências**, e **impacto** (capacidade efetiva / % de redução).
+4. **Cronograma por release** — cards de próximos + histórico colapsável (layout da antiga Escala). Hero / dia a dia ainda leem a escala espelhada.
 
-Ações: **Nova release**, **Importar BM** (`canEdit`), **Gerar turnos** (`Tech Manager`, com select opcional de release → janela exata + vínculo gravado).
+Ações: **Nova release**, **Importar BM** (`canEdit`), **Atribuir Batman** (`Tech Manager`: release mestre + Batman → grava na entidade e espelha 1 turno na escala). Sem rodízio global por quantidade/semanas.
 
-Backend: `getEscalaBatman`, `getReleaseControls` (com `ausenciasNaJanela` + `impacto` nas que cruzam o mês), `regenerateBatmanSchedule`, `saveReleaseControl`, `updateReleaseControl`, `cancelReleaseControl`, `previewImportReleasesFromBusinessmap`, `confirmImportReleasesFromBusinessmap`. `getCapacity` aceita `controleReleaseId` para usar só a janela da mestre.
+Backend: `getEscalaBatman`, `getReleaseControls`, `regenerateBatmanSchedule` (só atribuição por release), `saveReleaseControl` / `updateReleaseControl` (colunas Batman + espelho), `cancelReleaseControl`, import BM, `getEscalaRosterMembers`. `getCapacity` aceita `controleReleaseId`.
 
 ## Escala de sustentação
 
@@ -319,11 +321,11 @@ Turno sem data interpretável não tem status alterado.
 
 A UI unificada (**Releases & Batman**) mostra o hero e o cronograma descritos na seção anterior. O selo de status usa o valor já gravado. Não há tabela plana infinita.
 
-Participam do rodízio só integrantes com `Ativo_Escala = Sim`, na ordem de `Ordem_Escala`.
+Podem ser Batman só integrantes com `Ativo_Escala = Sim`.
 
-O Tech Manager **gera turnos** na aba unificada: pode escolher uma release ativa (1 turno na janela exata + `Release_Tribo_VD` / `Controle_Release_ID`) ou gerar manualmente (quantidade + semanas; início efetivo = maior entre a data pedida e o dia seguinte ao último `Data_Fim`). Não apaga turnos futuros.
+O Tech Manager **atribui Batman** a uma release ativa: grava `Batman_Email`/`Batman_Nome` e **espelha/atualiza** 1 turno na escala (`Release_Tribo_VD` + `Controle_Release_ID`, janela = mestre). **Não há rodízio global** por quantidade/semanas. Não apaga turnos futuros não vinculados.
 
-**Evolução (hub):** gravar Batman na entidade release e deploys PT/CO no hub — ver `specs/backlog/controle-de-releases-hub.md`.
+Hub fases A+B+C: ver `specs/features/controle-de-releases-hub/spec.md`.
 
 ## Capacidade
 
@@ -448,7 +450,7 @@ Enquanto o backend responde, o shell mostra o **vd+ Pulse Overlay** (`LoadingOve
 
 Itens detalhados em `specs/backlog/` (hoje sem item aberto). Feature priorizada ainda não implementada:
 
-- **Controle de Releases como hub** — fases A+B entregues; **C** Batman na entidade (sem rodízio global) pendente. Spec: `specs/features/controle-de-releases-hub/spec.md`.
+- **Controle de Releases como hub** — fases A+B+C entregues (Batman na entidade + espelho; sem rodízio global). Spec: `specs/features/controle-de-releases-hub/spec.md`.
 
 ## Documentação SDD
 

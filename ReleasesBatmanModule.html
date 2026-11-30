@@ -45,7 +45,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <button id="rbBtnNewRelease" type="button" onclick="ReleasesBatmanModule.openForm()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Nova release</button>
       <button id="rbBtnImport" type="button" onclick="ReleasesBatmanModule.openImportPreview()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Importar BM</button>
-      <button id="rbBtnGenerate" type="button" onclick="ReleasesBatmanModule.openGenerate()" class="hidden bg-[#008775] hover:bg-[#006e5f] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer">Gerar turnos</button>
+      <button id="rbBtnGenerate" type="button" onclick="ReleasesBatmanModule.openGenerate()" class="hidden bg-[#008775] hover:bg-[#006e5f] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer">Atribuir Batman</button>
     </div>
   </div>
 
@@ -119,39 +119,32 @@
   </div>
 </div>
 
-<!-- Gerar turnos -->
+<!-- Atribuir Batman (fase C) -->
 <div id="rbGenerateBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md shadow-2xl overflow-hidden">
     <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">Gerar turnos</h3>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">Atribuir Batman</h3>
       <button type="button" onclick="ReleasesBatmanModule.closeGenerate()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
     </div>
     <form id="rbGenerateForm" onsubmit="ReleasesBatmanModule.handleGenerate(event)" class="p-6 space-y-4">
-      <p class="text-xs text-slate-500">Escolha a release para gravar o vínculo e usar a janela exata. Sem release, gera turnos encadeados como antes.</p>
+      <p class="text-xs text-slate-500">Grava o Batman na release mestre e espelha um turno na escala com a janela exata. Sem rodízio global.</p>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release de negócio</label>
-        <select id="rbGenRelease" onchange="ReleasesBatmanModule.onReleaseSelect()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-          <option value="">— Sem vínculo (manual) —</option>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release mestre *</label>
+        <select id="rbGenRelease" required onchange="ReleasesBatmanModule.onReleaseSelect()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+          <option value="">Selecione a release…</option>
         </select>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Data início *</label>
-        <input type="date" id="rbGenInicio" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batman *</label>
+        <select id="rbGenBatman" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+          <option value="">Carregando squad…</option>
+        </select>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Qtd. turnos *</label>
-          <input type="number" id="rbGenQtd" required min="1" max="52" value="1" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semanas / turno *</label>
-          <input type="number" id="rbGenSemanas" required min="1" value="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-      </div>
+      <p id="rbGenWindowHint" class="text-[11px] text-slate-400 font-mono">Janela: —</p>
       <div id="rbGenFeedback" class="hidden text-xs py-2 px-3 rounded-lg"></div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="ReleasesBatmanModule.closeGenerate()" class="px-4 py-2 text-xs font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">Cancelar</button>
-        <button type="submit" id="rbGenSubmit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Gerar</button>
+        <button type="submit" id="rbGenSubmit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Atribuir</button>
       </div>
     </form>
   </div>
@@ -179,6 +172,13 @@
           <label class="block text-xs font-semibold mb-1">Fim *</label>
           <input type="date" id="rbFormEnd" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
         </div>
+      </div>
+      <div id="rbFormBatmanWrap" class="hidden">
+        <label class="block text-xs font-semibold mb-1">Batman</label>
+        <select id="rbFormBatman" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+          <option value="">— Sem Batman —</option>
+        </select>
+        <p class="text-[10px] text-slate-400 mt-1">Só Tech Manager. Ao salvar com Batman, espelha o turno na escala.</p>
       </div>
       <div>
         <label class="block text-xs font-semibold mb-1">Observação</label>
@@ -235,7 +235,8 @@ window.ReleasesBatmanModule = (function() {
     search: '',
     historyOpen: {},
     importPreview: null,
-    pendingLoads: 0
+    pendingLoads: 0,
+    squadMembers: []
   };
 
   function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -401,8 +402,26 @@ window.ReleasesBatmanModule = (function() {
     applyPermissionsUI();
   }
 
-  /** Batman do dia — regra unificada. */
+  /** Batman do dia — preferência entidade (fase C); fallback escala (legado). */
   function batmanOnDay(day) {
+    var fromEntity = null;
+    (state.releases || []).forEach(function(r) {
+      if (!r.batmanEmail) return;
+      var s = parseDate(r.dataInicio);
+      var e = parseDate(r.dataFim);
+      if (s && e && inRange(day, s, e)) {
+        if (!fromEntity) {
+          fromEntity = {
+            email: r.batmanEmail,
+            nome: r.batmanNome || r.batmanEmail,
+            controleReleaseId: r.id,
+            source: 'entidade'
+          };
+        }
+      }
+    });
+    if (fromEntity) return fromEntity;
+
     var turns = state.turnosEscala || [];
     var covering = [];
     turns.forEach(function(t) {
@@ -429,7 +448,9 @@ window.ReleasesBatmanModule = (function() {
       var sb = parseDate(b.dataInicio);
       return (sa ? sa.getTime() : 0) - (sb ? sb.getTime() : 0);
     });
-    return pool[0];
+    var pick = pool[0];
+    if (pick) pick.source = 'escala';
+    return pick;
   }
 
   function dayHasRelease(day, monthReleases) {
@@ -663,9 +684,11 @@ window.ReleasesBatmanModule = (function() {
     }
     box.innerHTML = items.map(function(r, idx) {
       var color = BAR_COLORS[idx % BAR_COLORS.length];
-      var bat = (r.batmans && r.batmans[0]) ? (r.batmans[0].nome || r.batmans[0].email) : '';
+      var batObj = (r.batmans && r.batmans[0]) ? r.batmans[0] : null;
+      var bat = batObj ? (batObj.nome || batObj.email) : '';
+      var batSource = batObj && batObj.source === 'entidade' ? 'entidade' : (bat ? 'escala (legado)' : '');
       var batHtml = bat
-        ? '<span class="rb-chip rb-chip-batman" title="Batman da release">🦇 ' + escapeHtml(bat) + '</span>'
+        ? '<span class="rb-chip rb-chip-batman" title="Batman da release · ' + escapeHtml(batSource) + '">🦇 ' + escapeHtml(bat) + '</span>'
         : '<span class="text-[10px] text-slate-400">Sem Batman vinculado</span>';
       var holidayCount = (r.feriadosNaJanela || []).length;
       var absenceCount = (r.ausenciasNaJanela || []).length;
@@ -839,13 +862,59 @@ window.ReleasesBatmanModule = (function() {
     renderSchedule();
   }
 
+  function renderBatmanSelect(selectId, selectedEmail, includeEmpty) {
+    var sel = document.getElementById(selectId);
+    if (!sel) return;
+    var selected = String(selectedEmail || '').trim().toLowerCase();
+    var html = includeEmpty ? '<option value="">— Sem Batman —</option>' : '<option value="">Selecione o Batman…</option>';
+    if (!state.squadMembers.length) {
+      sel.innerHTML = '<option value="">Nenhum integrante disponível</option>';
+      return;
+    }
+    state.squadMembers.forEach(function(m) {
+      var email = String(m.email || '').trim().toLowerCase();
+      var label = (m.nome || email) + (m.nome ? ' · ' + email : '');
+      var selAttr = selected && selected === email ? ' selected' : '';
+      html += '<option value="' + escapeHtml(email) + '"' + selAttr + '>' + escapeHtml(label) + '</option>';
+    });
+    sel.innerHTML = html;
+  }
+
+  function loadSquadMembers(done) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      state.squadMembers = [
+        { nome: 'Rodrigo Mazuco', email: 'rodrigo.mazuco@grupoboticario.com.br' },
+        { nome: 'Évio De Brito', email: 'evio.brito@grupoboticario.com.br' }
+      ];
+      if (done) done();
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function(raw) {
+        try {
+          var resp = JSON.parse(raw);
+          state.squadMembers = (resp.success && resp.data) ? resp.data : [];
+        } catch (e) {
+          state.squadMembers = [];
+        }
+        if (done) done();
+      })
+      .withFailureHandler(function() {
+        state.squadMembers = [];
+        if (done) done();
+      })
+      .getEscalaRosterMembers();
+  }
+
   function fillReleaseSelect() {
     var sel = document.getElementById('rbGenRelease');
     if (!sel) return;
     var current = sel.value;
-    var html = '<option value="">— Sem vínculo (manual) —</option>';
+    var html = '<option value="">Selecione a release…</option>';
     state.releases.forEach(function(r) {
-      html += '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.releaseTribo) + ' (' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) + ')</option>';
+      var bat = r.batmanNome || r.batmanEmail || 'sem Batman';
+      html += '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.releaseTribo) +
+        ' (' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) + ') · ' + escapeHtml(bat) + '</option>';
     });
     sel.innerHTML = html;
     if (current) sel.value = current;
@@ -853,26 +922,15 @@ window.ReleasesBatmanModule = (function() {
 
   function onReleaseSelect() {
     var id = document.getElementById('rbGenRelease').value;
-    var qtd = document.getElementById('rbGenQtd');
-    var sem = document.getElementById('rbGenSemanas');
-    var ini = document.getElementById('rbGenInicio');
-    if (!id) {
-      if (qtd) { qtd.disabled = false; qtd.value = '4'; }
-      if (sem) { sem.disabled = false; }
-      return;
-    }
+    var hint = document.getElementById('rbGenWindowHint');
     var found = null;
     state.releases.forEach(function(r) { if (r.id === id) found = r; });
-    if (!found) return;
-    var start = parseDate(found.dataInicio);
-    var end = parseDate(found.dataFim);
-    if (ini && start) ini.value = start.getFullYear() + '-' + pad(start.getMonth() + 1) + '-' + pad(start.getDate());
-    if (qtd) { qtd.value = '1'; qtd.disabled = true; }
-    if (sem && start && end) {
-      var days = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
-      sem.value = String(Math.max(1, Math.ceil(days / 7)));
-      sem.disabled = true;
+    if (hint) {
+      hint.textContent = found
+        ? ('Janela: ' + found.dataInicio + ' → ' + found.dataFim)
+        : 'Janela: —';
     }
+    if (found) renderBatmanSelect('rbGenBatman', found.batmanEmail || '', false);
   }
 
   function maybeFinishLoads() {
@@ -894,8 +952,8 @@ window.ReleasesBatmanModule = (function() {
       ];
       state.activeDev = pickActiveDev(state.schedules);
       state.releases = [
-        { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026', diasUteis: 10, batmans: [{ nome: 'Rodrigo Mazuco' }] },
-        { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026', diasUteis: 10, batmans: [{ nome: 'Évio De Brito' }] }
+        { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026', diasUteis: 10, batmanEmail: 'rodrigo.mazuco@grupoboticario.com.br', batmanNome: 'Rodrigo Mazuco', batmans: [{ nome: 'Rodrigo Mazuco', email: 'rodrigo.mazuco@grupoboticario.com.br', source: 'entidade' }] },
+        { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026', diasUteis: 10, batmanEmail: 'evio.brito@grupoboticario.com.br', batmanNome: 'Évio De Brito', batmans: [{ nome: 'Évio De Brito', email: 'evio.brito@grupoboticario.com.br', source: 'entidade' }] }
       ];
       state.turnosEscala = state.schedules.map(function(s) {
         return { id: s.id, email: s.email, nome: s.nome, dataInicio: s.dataInicio, dataFim: s.dataFim, releaseTribo: s.releaseTribo, controleReleaseId: s.controleReleaseId };
@@ -944,16 +1002,15 @@ window.ReleasesBatmanModule = (function() {
 
   function openGenerate() {
     if (!state.isManager) return;
-    fillReleaseSelect();
-    var n = new Date();
-    document.getElementById('rbGenRelease').value = '';
-    document.getElementById('rbGenInicio').value = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
-    document.getElementById('rbGenQtd').value = '1';
-    document.getElementById('rbGenQtd').disabled = false;
-    document.getElementById('rbGenSemanas').value = '2';
-    document.getElementById('rbGenSemanas').disabled = false;
     document.getElementById('rbGenFeedback').classList.add('hidden');
     document.getElementById('rbGenerateBackdrop').classList.remove('hidden');
+    loadSquadMembers(function() {
+      fillReleaseSelect();
+      document.getElementById('rbGenRelease').value = '';
+      renderBatmanSelect('rbGenBatman', '', false);
+      var hint = document.getElementById('rbGenWindowHint');
+      if (hint) hint.textContent = 'Janela: —';
+    });
   }
 
   function closeGenerate() {
@@ -964,39 +1021,46 @@ window.ReleasesBatmanModule = (function() {
     event.preventDefault();
     if (!state.isManager) return;
     var payload = {
-      dataInicio: document.getElementById('rbGenInicio').value,
-      quantidadeTurnos: document.getElementById('rbGenQtd').value,
-      duracaoSemanas: document.getElementById('rbGenSemanas').value,
-      controleReleaseId: document.getElementById('rbGenRelease').value || ''
+      controleReleaseId: document.getElementById('rbGenRelease').value || '',
+      batmanEmail: document.getElementById('rbGenBatman').value || ''
     };
     var btn = document.getElementById('rbGenSubmit');
     var feedback = document.getElementById('rbGenFeedback');
-    if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
+    if (!payload.controleReleaseId || !payload.batmanEmail) {
+      if (feedback) {
+        feedback.classList.remove('hidden');
+        feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
+        feedback.textContent = 'Selecione a release e o Batman.';
+      }
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Atribuindo…'; }
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       if (feedback) {
         feedback.classList.remove('hidden');
         feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
         feedback.textContent = 'Ambiente local: não persistido.';
       }
-      if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
       return;
     }
-    loadingStart('Gerando turnos…');
+    loadingStart('Atribuindo Batman…');
     google.script.run
       .withSuccessHandler(function(raw) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
         try {
           var resp = JSON.parse(raw);
           if (resp.success) {
             closeGenerate();
             loadingDone();
+            window.dispatchEvent(new CustomEvent('vdCore:releaseControlsChanged'));
             fetchData();
           } else {
             loadingDone();
             if (feedback) {
               feedback.classList.remove('hidden');
               feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
-              feedback.textContent = resp.message || 'Falha ao gerar.';
+              feedback.textContent = resp.message || 'Falha ao atribuir.';
             }
           }
         } catch (e) {
@@ -1005,7 +1069,7 @@ window.ReleasesBatmanModule = (function() {
       })
       .withFailureHandler(function(err) {
         loadingDone();
-        if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
         if (feedback) {
           feedback.classList.remove('hidden');
           feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
@@ -1018,25 +1082,37 @@ window.ReleasesBatmanModule = (function() {
   function openForm(id) {
     if (!state.canEdit) return;
     document.getElementById('rbFormError').classList.add('hidden');
+    var batWrap = document.getElementById('rbFormBatmanWrap');
+    if (batWrap) batWrap.classList.toggle('hidden', !state.isManager);
+
+    function fill(item) {
+      if (item) {
+        document.getElementById('rbFormTitle').textContent = 'Editar release';
+        document.getElementById('rbFormId').value = item.id;
+        document.getElementById('rbFormName').value = item.releaseTribo || '';
+        document.getElementById('rbFormStart').value = toIsoInput(item.dataInicio);
+        document.getElementById('rbFormEnd').value = toIsoInput(item.dataFim);
+        document.getElementById('rbFormObs').value = item.observacao || '';
+        if (state.isManager) renderBatmanSelect('rbFormBatman', item.batmanEmail || '', true);
+      } else {
+        document.getElementById('rbFormTitle').textContent = 'Nova release';
+        document.getElementById('rbFormId').value = '';
+        document.getElementById('rbFormName').value = '';
+        document.getElementById('rbFormStart').value = '';
+        document.getElementById('rbFormEnd').value = '';
+        document.getElementById('rbFormObs').value = '';
+        if (state.isManager) renderBatmanSelect('rbFormBatman', '', true);
+      }
+      document.getElementById('rbFormBackdrop').classList.remove('hidden');
+    }
+
+    var item = null;
     if (id) {
-      var item = null;
       state.releases.forEach(function(r) { if (r.id === id) item = r; });
       if (!item) return;
-      document.getElementById('rbFormTitle').textContent = 'Editar release';
-      document.getElementById('rbFormId').value = item.id;
-      document.getElementById('rbFormName').value = item.releaseTribo || '';
-      document.getElementById('rbFormStart').value = toIsoInput(item.dataInicio);
-      document.getElementById('rbFormEnd').value = toIsoInput(item.dataFim);
-      document.getElementById('rbFormObs').value = item.observacao || '';
-    } else {
-      document.getElementById('rbFormTitle').textContent = 'Nova release';
-      document.getElementById('rbFormId').value = '';
-      document.getElementById('rbFormName').value = '';
-      document.getElementById('rbFormStart').value = '';
-      document.getElementById('rbFormEnd').value = '';
-      document.getElementById('rbFormObs').value = '';
     }
-    document.getElementById('rbFormBackdrop').classList.remove('hidden');
+    if (state.isManager) loadSquadMembers(function() { fill(item); });
+    else fill(item);
   }
 
   function closeForm() {
@@ -1053,6 +1129,9 @@ window.ReleasesBatmanModule = (function() {
       dataFim: fromIsoInput(document.getElementById('rbFormEnd').value),
       observacao: document.getElementById('rbFormObs').value
     };
+    if (state.isManager) {
+      payload.batmanEmail = document.getElementById('rbFormBatman').value || '';
+    }
     var err = document.getElementById('rbFormError');
     err.classList.add('hidden');
     loadingStart(id ? 'Atualizando release…' : 'Salvando release…');

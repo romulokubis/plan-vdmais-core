@@ -1520,10 +1520,21 @@ function loadEscalaRoster(ss) {
   return roster;
 }
 
+/** Integrantes com Ativo_Escala = Sim (para atribuir Batman). */
+function getEscalaRosterMembers() {
+  try {
+    var ss = getActiveDb();
+    if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
+    return JSON.stringify({ success: true, data: loadEscalaRoster(ss) });
+  } catch (e) {
+    return JSON.stringify({ success: false, message: e.toString() });
+  }
+}
+
 /**
- * Acrescenta turnos de sustentação. Não apaga existentes.
- * payload: { dataInicio, quantidadeTurnos, duracaoSemanas, controleReleaseId? }
- * Com controleReleaseId: 1 turno na janela exata da release + vínculo gravado.
+ * Fase C: atribui Batman à release mestre e espelha 1 turno em Escala_Sustentacao.
+ * Sem rodízio global — exige controleReleaseId + batmanEmail.
+ * payload: { controleReleaseId, batmanEmail }
  */
 function regenerateBatmanSchedule(payload) {
   try {
@@ -1531,127 +1542,64 @@ function regenerateBatmanSchedule(payload) {
     if (!actor.authorized || !actor.isManager) {
       return JSON.stringify({
         success: false,
-        message: 'Acesso negado: apenas o Tech Manager pode gerar a escala.'
+        message: 'Acesso negado: apenas o Tech Manager pode atribuir Batman.'
       });
     }
 
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
 
-    var releaseTribo = '';
     var controleReleaseId = String(payload && payload.controleReleaseId || '').trim();
-    var start = parseSheetDate(payload && payload.dataInicio);
-    var fixedEnd = null;
-    var quantity = parseInt(payload && payload.quantidadeTurnos, 10);
-    var weeks = parseInt(payload && payload.duracaoSemanas, 10);
-
-    if (controleReleaseId) {
-      var loaded = loadControleReleaseRows(ss);
-      var found = null;
-      loaded.rows.forEach(function(row) {
-        if (row.id === controleReleaseId) found = row;
-      });
-      if (!found) {
-        return JSON.stringify({ success: false, message: 'Release ' + controleReleaseId + ' não encontrada.' });
-      }
-      if (String(found.status || '').toLowerCase() === 'cancelado') {
-        return JSON.stringify({ success: false, message: 'Release cancelada não pode receber Batman.' });
-      }
-      start = parseSheetDate(found.dataInicio);
-      fixedEnd = parseSheetDate(found.dataFim);
-      if (!start || !fixedEnd) {
-        return JSON.stringify({ success: false, message: 'Janela da release inválida.' });
-      }
-      releaseTribo = found.releaseTribo || '';
-      quantity = 1;
-      weeks = Math.max(1, Math.ceil((overlapInclusiveDays(start, fixedEnd, start, fixedEnd)) / 7));
-    }
-
-    if (!start) {
-      return JSON.stringify({ success: false, message: 'Informe a data de início ou escolha uma release.' });
-    }
-    if (isNaN(quantity) || quantity < 1) {
-      return JSON.stringify({ success: false, message: 'Informe a quantidade de turnos (mínimo 1).' });
-    }
-    if (quantity > 52) {
-      return JSON.stringify({ success: false, message: 'No máximo 52 turnos por geração.' });
-    }
-    if (isNaN(weeks) || weeks < 1) {
+    if (!controleReleaseId) {
       return JSON.stringify({
         success: false,
-        message: 'Informe a duração em semanas (mínimo 1), alinhada à janela da release.'
+        message: 'Escolha a release mestre. O rodízio global foi descontinuado (fase C).'
       });
     }
 
-    var colMap = ensureEscalaSheet(ss);
-    var sheet = colMap.sheet;
+    var batman = resolveBatmanAssignment(ss, payload && payload.batmanEmail);
+    if (!batman.ok) return JSON.stringify({ success: false, message: batman.message });
 
-    var roster = loadEscalaRoster(ss);
-    if (!roster.length) {
-      return JSON.stringify({
-        success: false,
-        message: 'Nenhum integrante com Ativo_Escala = Sim.'
-      });
-    }
-
-    var latestEnd = null;
-    sheetRows(ss, 'Escala_Sustentacao').forEach(function(row) {
-      var end = parseSheetDate(row[4]);
-      if (!end) return;
-      if (!latestEnd || end.getTime() > latestEnd.getTime()) latestEnd = end;
+    var loaded = loadControleReleaseRows(ss);
+    var found = null;
+    loaded.rows.forEach(function(row) {
+      if (row.id === controleReleaseId) found = row;
     });
-
-    var cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-    if (latestEnd && !controleReleaseId) {
-      var nextDay = addDays(latestEnd, 1);
-      if (nextDay.getTime() > cursor.getTime()) cursor = nextDay;
+    if (!found) {
+      return JSON.stringify({ success: false, message: 'Release ' + controleReleaseId + ' não encontrada.' });
     }
-    if (controleReleaseId && latestEnd && latestEnd.getTime() >= start.getTime()) {
-      return JSON.stringify({
-        success: false,
-        message: 'Já existe turno até ' + formatSheetDate(latestEnd) +
-          '. Ajuste a escala ou escolha uma release com início após essa data.'
-      });
+    if (String(found.status || '').toLowerCase() === 'cancelado') {
+      return JSON.stringify({ success: false, message: 'Release cancelada não pode receber Batman.' });
     }
 
-    var nextId = nextEscalaId(sheet);
-    var created = [];
-    for (var t = 0; t < quantity; t++) {
-      var person = roster[t % roster.length];
-      var turnStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
-      var turnEnd = fixedEnd && t === 0
-        ? new Date(fixedEnd.getFullYear(), fixedEnd.getMonth(), fixedEnd.getDate())
-        : addDays(turnStart, weeks * 7 - 1);
-      nextId += 1;
-      var id = 'ESC-' + padIdNumber(nextId);
-      var rowValues = [
-        id,
-        person.email,
-        person.nome,
-        formatSheetDate(turnStart),
-        formatSheetDate(turnEnd),
-        String(weeks),
-        '',
-        ''
-      ];
-      var maxCol = Math.max(colMap.releaseTriboCol, colMap.controleReleaseIdCol, 8);
-      while (rowValues.length < maxCol) rowValues.push('');
-      rowValues[colMap.releaseTriboCol - 1] = releaseTribo;
-      rowValues[colMap.controleReleaseIdCol - 1] = controleReleaseId;
-      sheet.appendRow(rowValues);
-      created.push(id);
-      cursor = addDays(turnEnd, 1);
+    var start = parseSheetDate(found.dataInicio);
+    var end = parseSheetDate(found.dataFim);
+    if (!start || !end) {
+      return JSON.stringify({ success: false, message: 'Janela da release inválida.' });
+    }
+
+    writeReleaseBatmanColumns(loaded, found, batman.email, batman.nome);
+    found.batmanEmail = batman.email;
+    found.batmanNome = batman.nome;
+
+    var mirror = syncBatmanMirrorToEscala(ss, found);
+    if (!mirror.ok) {
+      return JSON.stringify({ success: false, message: mirror.message || 'Falha ao espelhar na escala.' });
     }
 
     return JSON.stringify({
       success: true,
-      message: created.length + ' turno(s) gerado(s)' + (releaseTribo ? ' para ' + releaseTribo : '') + '.',
-      ids: created
+      message: 'Batman ' + batman.nome + ' atribuído a ' + found.releaseTribo +
+        (mirror.action === 'created' ? ' e turno criado.' : ' e turno espelhado atualizado.'),
+      id: found.id,
+      escalaId: mirror.escalaId || '',
+      action: mirror.action
     });
   } catch (e) {
-    return JSON.stringify({ success: false, message: 'Erro ao gerar escala: ' + e.toString() });
+    return JSON.stringify({ success: false, message: 'Erro ao atribuir Batman: ' + e.toString() });
   }
 }
+
 
 var DEPLOYS_CORE_HEADERS = [
   'ID_Release', 'Release_Tribo_VD', 'Data_inicio_release',
@@ -3478,26 +3426,62 @@ function getReleaseNotes(payload) {
 
 /**
  * ========== Controle de Releases ==========
- * Aba Controle_Releases; Batman derivado da Escala_Sustentacao; import BM dry-run + confirm.
+ * Aba Controle_Releases; Batman na entidade (fase C) + espelho Escala_Sustentacao; import BM.
  */
 
-var CONTROLE_RELEASES_HEADERS = [
+var CONTROLE_RELEASES_CORE_HEADERS = [
   'ID', 'Release_Tribo_VD', 'Data_Inicio', 'Data_Fim',
   'Origem', 'Businessmap_Card_Id', 'Status', 'Observacao', 'Atualizado_Em'
 ];
 
+var CONTROLE_RELEASES_HUB_HEADERS = [
+  'Batman_Email',
+  'Batman_Nome'
+];
+
+/**
+ * Garante Controle_Releases; colunas hub Batman no fim (não altera índices 1–9).
+ */
 function ensureControleReleasesSheet(ss) {
   var sheet = ss.getSheetByName('Controle_Releases');
   if (!sheet) {
     sheet = ss.insertSheet('Controle_Releases');
-    sheet.appendRow(CONTROLE_RELEASES_HEADERS);
-    return sheet;
+    sheet.appendRow(CONTROLE_RELEASES_CORE_HEADERS.concat(CONTROLE_RELEASES_HUB_HEADERS));
+    return {
+      sheet: sheet,
+      batmanEmailCol: 10,
+      batmanNomeCol: 11
+    };
   }
-  var header = sheet.getRange(1, 1, 1, CONTROLE_RELEASES_HEADERS.length).getDisplayValues()[0];
-  if (!String(header[0] || '').trim()) {
-    sheet.getRange(1, 1, 1, CONTROLE_RELEASES_HEADERS.length).setValues([CONTROLE_RELEASES_HEADERS]);
+
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0] || [];
+  if (!String(headers[0] || '').trim()) {
+    sheet.getRange(1, 1, 1, CONTROLE_RELEASES_CORE_HEADERS.length).setValues([CONTROLE_RELEASES_CORE_HEADERS]);
+    headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getDisplayValues()[0] || [];
+    lastCol = Math.max(sheet.getLastColumn(), 1);
   }
-  return sheet;
+
+  var map = {};
+  headers.forEach(function(h, idx) {
+    var key = normalizeHeaderKey(h);
+    if (key) map[key] = idx + 1;
+  });
+
+  var nextCol = lastCol + 1;
+  CONTROLE_RELEASES_HUB_HEADERS.forEach(function(name) {
+    var key = normalizeHeaderKey(name);
+    if (map[key]) return;
+    sheet.getRange(1, nextCol).setValue(name);
+    map[key] = nextCol;
+    nextCol += 1;
+  });
+
+  return {
+    sheet: sheet,
+    batmanEmailCol: map[normalizeHeaderKey('Batman_Email')] || 10,
+    batmanNomeCol: map[normalizeHeaderKey('Batman_Nome')] || 11
+  };
 }
 
 function nextControleReleaseId(sheet) {
@@ -3518,10 +3502,13 @@ function nowSheetDateTime() {
 }
 
 function loadControleReleaseRows(ss) {
-  var sheet = ensureControleReleasesSheet(ss);
+  var colMap = ensureControleReleasesSheet(ss);
+  var sheet = colMap.sheet;
   var range = sheet.getDataRange();
   var values = range.getValues();
   var displays = range.getDisplayValues();
+  var emailIdx = colMap.batmanEmailCol - 1;
+  var nomeIdx = colMap.batmanNomeCol - 1;
   var rows = [];
   for (var i = 1; i < values.length; i++) {
     var row = values[i];
@@ -3538,11 +3525,124 @@ function loadControleReleaseRows(ss) {
       businessmapCardId: String(disp[5] || row[5] || '').trim(),
       status: String(disp[6] || row[6] || 'Ativo').trim() || 'Ativo',
       observacao: String(disp[7] || row[7] || '').trim(),
-      atualizadoEm: String(disp[8] || row[8] || '').trim()
+      atualizadoEm: String(disp[8] || row[8] || '').trim(),
+      batmanEmail: String(disp[emailIdx] || row[emailIdx] || '').trim().toLowerCase(),
+      batmanNome: String(disp[nomeIdx] || row[nomeIdx] || '').trim()
     });
   }
-  return { sheet: sheet, rows: rows };
+  return { sheet: sheet, rows: rows, colMap: colMap };
 }
+
+function resolveBatmanAssignment(ss, batmanEmail) {
+  var email = String(batmanEmail || '').trim().toLowerCase();
+  if (!email || email.indexOf('@') === -1) {
+    return { ok: false, message: 'Informe o Batman (e-mail da squad).' };
+  }
+  var member = findSquadMemberByEmail(email);
+  if (!member) {
+    return { ok: false, message: 'Batman precisa estar em Integrantes_Squad.' };
+  }
+  var roster = loadEscalaRoster(ss);
+  var onRoster = false;
+  roster.forEach(function(r) {
+    if (r.email === email) onRoster = true;
+  });
+  if (!onRoster) {
+    return { ok: false, message: 'Batman precisa ter Ativo_Escala = Sim.' };
+  }
+  return { ok: true, email: email, nome: member.nome || email };
+}
+
+function writeReleaseBatmanColumns(loaded, releaseRow, email, nome) {
+  var colMap = loaded.colMap || ensureControleReleasesSheet(getActiveDb());
+  loaded.sheet.getRange(releaseRow.sheetRow, colMap.batmanEmailCol).setValue(email || '');
+  loaded.sheet.getRange(releaseRow.sheetRow, colMap.batmanNomeCol).setValue(nome || '');
+  loaded.sheet.getRange(releaseRow.sheetRow, 9).setValue(nowSheetDateTime());
+}
+
+/**
+ * Espelha Batman da release em Escala_Sustentacao (1 turno vinculado ao CR).
+ * Atualiza o primeiro turno com Controle_Release_ID = release.id; senão cria.
+ */
+function syncBatmanMirrorToEscala(ss, release) {
+  var email = String(release.batmanEmail || '').trim().toLowerCase();
+  var nome = String(release.batmanNome || '').trim() || email;
+  if (!email) return { ok: true, action: 'noop' };
+
+  var start = parseSheetDate(release.dataInicio);
+  var end = parseSheetDate(release.dataFim);
+  if (!start || !end) {
+    return { ok: false, message: 'Janela inválida para espelhar Batman na escala.' };
+  }
+  var weeks = Math.max(1, Math.ceil(overlapInclusiveDays(start, end, start, end) / 7));
+  var colMap = ensureEscalaSheet(ss);
+  var sheet = colMap.sheet;
+  var turns = loadEscalaTurnsForOverlay(ss);
+  var linked = null;
+  turns.forEach(function(t) {
+    if (String(t.controleReleaseId || '').trim() === String(release.id).trim()) {
+      if (!linked) linked = t;
+    }
+  });
+
+  var startStr = formatSheetDate(start);
+  var endStr = formatSheetDate(end);
+
+  if (linked && linked.sheetRow) {
+    sheet.getRange(linked.sheetRow, 2).setValue(email);
+    sheet.getRange(linked.sheetRow, 3).setValue(nome);
+    sheet.getRange(linked.sheetRow, 4).setValue(startStr);
+    sheet.getRange(linked.sheetRow, 5).setValue(endStr);
+    sheet.getRange(linked.sheetRow, 6).setValue(String(weeks));
+    sheet.getRange(linked.sheetRow, colMap.releaseTriboCol).setValue(release.releaseTribo || '');
+    sheet.getRange(linked.sheetRow, colMap.controleReleaseIdCol).setValue(release.id);
+    return { ok: true, action: 'updated', escalaId: linked.id || '' };
+  }
+
+  var nextId = nextEscalaId(sheet) + 1;
+  var id = 'ESC-' + padIdNumber(nextId);
+  var rowValues = [
+    id,
+    email,
+    nome,
+    startStr,
+    endStr,
+    String(weeks),
+    '',
+    ''
+  ];
+  var maxCol = Math.max(colMap.releaseTriboCol, colMap.controleReleaseIdCol, 8);
+  while (rowValues.length < maxCol) rowValues.push('');
+  rowValues[colMap.releaseTriboCol - 1] = release.releaseTribo || '';
+  rowValues[colMap.controleReleaseIdCol - 1] = release.id;
+  sheet.appendRow(rowValues);
+  return { ok: true, action: 'created', escalaId: id };
+}
+
+/**
+ * Batman preferencial da entidade; fallback escala (legado).
+ */
+function resolveReleaseBatmans(releaseItem, turns, start, end) {
+  var email = String(releaseItem && releaseItem.batmanEmail || '').trim().toLowerCase();
+  var nome = String(releaseItem && releaseItem.batmanNome || '').trim();
+  if (email) {
+    return [{
+      email: email,
+      nome: nome || email,
+      escalaId: '',
+      releaseTribo: releaseItem.releaseTribo || '',
+      controleReleaseId: releaseItem.id || '',
+      source: 'entidade'
+    }];
+  }
+  var fromScale = batmansForWindow(turns, start, end, releaseItem && releaseItem.id);
+  return fromScale.map(function(b) {
+    b.source = 'escala';
+    return b;
+  });
+}
+
+
 
 function loadEscalaTurnsForOverlay(ss) {
   var colMap = ensureEscalaSheet(ss);
@@ -3559,6 +3659,7 @@ function loadEscalaTurnsForOverlay(ss) {
     var end = parseSheetDate(row[4]);
     if (!start || !end) continue;
     turns.push({
+      sheetRow: i + 1,
       id: String(row[0] || '').trim(),
       email: String(row[1] || '').trim(),
       nome: String(row[2] || '').trim() || String(row[1] || '').trim(),
@@ -3858,8 +3959,10 @@ function getReleaseControls(yearMonth) {
         status: item.status,
         observacao: item.observacao,
         atualizadoEm: item.atualizadoEm,
+        batmanEmail: item.batmanEmail || '',
+        batmanNome: item.batmanNome || '',
         diasUteis: countBusinessDaysInWindow(start, end, holidayMap),
-        batmans: batmansForWindow(turns, start, end, item.id),
+        batmans: resolveReleaseBatmans(item, turns, start, end),
         feriadosNaJanela: holidaysInWindow(start, end, holidayMap),
         ausenciasNaJanela: absencesInWindow(absences, start, end, nameMap),
         touchesMonth: !!touchesMonth
@@ -3923,10 +4026,26 @@ function saveReleaseControl(payload) {
 
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
-    var sheet = ensureControleReleasesSheet(ss);
+    var colMap = ensureControleReleasesSheet(ss);
+    var sheet = colMap.sheet;
+
+    var batmanEmail = '';
+    var batmanNome = '';
+    var wantsBatman = String(payload && payload.batmanEmail || '').trim() !== '';
+    if (wantsBatman) {
+      var actor = getCurrentActor();
+      if (!actor.isManager) {
+        return JSON.stringify({ success: false, message: 'Apenas o Tech Manager pode atribuir Batman.' });
+      }
+      var batman = resolveBatmanAssignment(ss, payload.batmanEmail);
+      if (!batman.ok) return JSON.stringify({ success: false, message: batman.message });
+      batmanEmail = batman.email;
+      batmanNome = batman.nome;
+    }
+
     var id = nextControleReleaseId(sheet);
     var stamp = nowSheetDateTime();
-    sheet.appendRow([
+    var rowValues = [
       id,
       check.nome,
       formatSheetDate(check.start),
@@ -3936,7 +4055,27 @@ function saveReleaseControl(payload) {
       'Ativo',
       String(payload.observacao || '').trim(),
       stamp
-    ]);
+    ];
+    var maxCol = Math.max(colMap.batmanEmailCol, colMap.batmanNomeCol, 9);
+    while (rowValues.length < maxCol) rowValues.push('');
+    rowValues[colMap.batmanEmailCol - 1] = batmanEmail;
+    rowValues[colMap.batmanNomeCol - 1] = batmanNome;
+    sheet.appendRow(rowValues);
+
+    if (batmanEmail) {
+      var mirror = syncBatmanMirrorToEscala(ss, {
+        id: id,
+        releaseTribo: check.nome,
+        dataInicio: formatSheetDate(check.start),
+        dataFim: formatSheetDate(check.end),
+        batmanEmail: batmanEmail,
+        batmanNome: batmanNome
+      });
+      if (!mirror.ok) {
+        return JSON.stringify({ success: false, message: mirror.message || 'Release salva, mas falhou o espelho na escala.' });
+      }
+    }
+
     return JSON.stringify({ success: true, message: 'Release cadastrada.', id: id });
   } catch (e) {
     return JSON.stringify({ success: false, message: 'Erro ao salvar: ' + e.toString() });
@@ -3969,8 +4108,29 @@ function updateReleaseControl(payload) {
       return JSON.stringify({ success: false, message: 'Release cancelada não pode ser editada.' });
     }
 
+    var batmanEmail = found.batmanEmail || '';
+    var batmanNome = found.batmanNome || '';
+    if (payload.batmanEmail !== undefined && payload.batmanEmail !== null) {
+      var actor = getCurrentActor();
+      var nextEmail = String(payload.batmanEmail || '').trim().toLowerCase();
+      if (nextEmail) {
+        if (!actor.isManager) {
+          return JSON.stringify({ success: false, message: 'Apenas o Tech Manager pode atribuir Batman.' });
+        }
+        var batman = resolveBatmanAssignment(ss, nextEmail);
+        if (!batman.ok) return JSON.stringify({ success: false, message: batman.message });
+        batmanEmail = batman.email;
+        batmanNome = batman.nome;
+      } else if (actor.isManager) {
+        batmanEmail = '';
+        batmanNome = '';
+      }
+    }
+
     var stamp = nowSheetDateTime();
-    loaded.sheet.getRange(found.sheetRow, 1, 1, 9).setValues([[
+    var colMap = loaded.colMap;
+    var maxCol = Math.max(colMap.batmanEmailCol, colMap.batmanNomeCol, 9);
+    var rowValues = [
       found.id,
       check.nome,
       formatSheetDate(check.start),
@@ -3980,7 +4140,26 @@ function updateReleaseControl(payload) {
       'Ativo',
       String(payload.observacao || '').trim(),
       stamp
-    ]]);
+    ];
+    while (rowValues.length < maxCol) rowValues.push('');
+    rowValues[colMap.batmanEmailCol - 1] = batmanEmail;
+    rowValues[colMap.batmanNomeCol - 1] = batmanNome;
+    loaded.sheet.getRange(found.sheetRow, 1, 1, maxCol).setValues([rowValues]);
+
+    if (batmanEmail) {
+      var mirror = syncBatmanMirrorToEscala(ss, {
+        id: found.id,
+        releaseTribo: check.nome,
+        dataInicio: formatSheetDate(check.start),
+        dataFim: formatSheetDate(check.end),
+        batmanEmail: batmanEmail,
+        batmanNome: batmanNome
+      });
+      if (!mirror.ok) {
+        return JSON.stringify({ success: false, message: mirror.message || 'Release atualizada, mas falhou o espelho na escala.' });
+      }
+    }
+
     return JSON.stringify({ success: true, message: 'Release ' + found.id + ' atualizada.' });
   } catch (e) {
     return JSON.stringify({ success: false, message: 'Erro ao atualizar: ' + e.toString() });
@@ -4198,7 +4377,8 @@ function confirmImportReleasesFromBusinessmap(payload) {
 
     // Revalida no servidor e aplica só o que o usuário marcou (e ainda é elegível).
     var plan = buildBusinessmapImportPlan(ss);
-    var sheet = ensureControleReleasesSheet(ss);
+    var colMap = ensureControleReleasesSheet(ss);
+    var sheet = colMap.sheet;
     var stamp = nowSheetDateTime();
     var created = 0;
     var updated = 0;
@@ -4206,7 +4386,7 @@ function confirmImportReleasesFromBusinessmap(payload) {
     plan.toCreate.forEach(function(item) {
       if (!createWanted[String(item.businessmapCardId || '')]) return;
       var id = nextControleReleaseId(sheet);
-      sheet.appendRow([
+      var rowValues = [
         id,
         item.releaseTribo,
         item.dataInicio,
@@ -4216,7 +4396,10 @@ function confirmImportReleasesFromBusinessmap(payload) {
         'Ativo',
         '',
         stamp
-      ]);
+      ];
+      var maxCol = Math.max(colMap.batmanEmailCol, colMap.batmanNomeCol, 9);
+      while (rowValues.length < maxCol) rowValues.push('');
+      sheet.appendRow(rowValues);
       created++;
     });
 
@@ -4231,7 +4414,8 @@ function confirmImportReleasesFromBusinessmap(payload) {
         }
       }
       if (!found || String(found.status).toLowerCase() === 'cancelado') return;
-      loaded.sheet.getRange(found.sheetRow, 1, 1, 9).setValues([[
+      var updMax = Math.max(loaded.colMap.batmanEmailCol, loaded.colMap.batmanNomeCol, 9);
+      var updRow = [
         found.id,
         item.releaseTribo || found.releaseTribo,
         item.dataInicio,
@@ -4241,7 +4425,11 @@ function confirmImportReleasesFromBusinessmap(payload) {
         'Ativo',
         found.observacao || '',
         stamp
-      ]]);
+      ];
+      while (updRow.length < updMax) updRow.push('');
+      updRow[loaded.colMap.batmanEmailCol - 1] = found.batmanEmail || '';
+      updRow[loaded.colMap.batmanNomeCol - 1] = found.batmanNome || '';
+      loaded.sheet.getRange(found.sheetRow, 1, 1, updMax).setValues([updRow]);
       updated++;
     });
 
