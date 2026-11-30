@@ -3023,7 +3023,7 @@ function cardsByIds(config, ids) {
         'card_ids=' + chunk.join(','),
         'state=' + state,
         'per_page=1000',
-        'fields=' + encodeURIComponent('card_id,title,type_id,board_id,column_id,last_column_id')
+        'fields=' + encodeURIComponent('card_id,title,type_id,board_id,column_id,last_column_id,tag_ids,custom_fields')
       ].join('&'));
       businessmapRows(payload).forEach(function(card) {
         var key = String(card.card_id);
@@ -3106,9 +3106,9 @@ function releaseNoteCategory(tags, typeName) {
   return 'Outros';
 }
 
-/** Tags de país na Businessmap (nome canônico). */
-function releaseNoteCountryTags() {
-  return ['Portugal', 'Colômbia'];
+/** Campo dropdown País no board 335 (Businessmap). */
+function releaseNoteCountryFieldId() {
+  return 217;
 }
 
 /**
@@ -3122,17 +3122,44 @@ function normalizeReleaseNoteCountry(pais) {
 }
 
 /**
- * Card entra no note do país se tiver a tag correspondente.
- * Sem tag Portugal/Colômbia → nunca entra.
+ * Lê valores do campo personalizado País no card (API v2 custom_fields).
  */
-function cardMatchesReleaseNoteCountry(tagLabels, countryCanonical) {
+function cardPaisLabels(card) {
+  var labels = [];
+  var fields = (card && (card.custom_fields || card.customFields)) || [];
+  if (!Array.isArray(fields)) return labels;
+  var wantedId = String(releaseNoteCountryFieldId());
+  fields.forEach(function(field) {
+    var id = String(field.field_id || field.fieldId || '');
+    var name = normalizePlace(field.field_name || field.name || '');
+    if (id !== wantedId && name !== 'pais') return;
+    var values = field.values;
+    if (Array.isArray(values)) {
+      values.forEach(function(v) {
+        var label = typeof v === 'string' ? v : (v && (v.name || v.value || v.label));
+        if (label) labels.push(String(label));
+      });
+      return;
+    }
+    var single = field.display_value || field.value || field.other_value;
+    if (single != null && String(single).trim()) labels.push(String(single).trim());
+  });
+  return labels;
+}
+
+/**
+ * Card entra no note do país se o campo País tiver o valor correspondente
+ * (ou "Todos"). Sem País preenchido → fora.
+ */
+function cardMatchesReleaseNoteCountry(paisLabels, countryCanonical) {
   var wanted = normalizeReleaseNoteCountry(countryCanonical);
   if (!wanted) return false;
   var wantedKey = normalizePlace(wanted);
-  var labels = tagLabels || [];
+  var labels = paisLabels || [];
   var i;
   for (i = 0; i < labels.length; i++) {
-    if (normalizePlace(labels[i]) === wantedKey) return true;
+    var key = normalizePlace(labels[i]);
+    if (key === wantedKey || key === 'todos') return true;
   }
   return false;
 }
@@ -3292,7 +3319,7 @@ function getReleaseNotesOptions() {
 /**
  * payload preferido: { controleReleaseId: 'CR-xxx', pais: 'Portugal'|'Colômbia' }
  * legado: { id: 'REL-xxx', pais }
- * Cards sem tag de país não entram. Tags canônicas: Portugal, Colômbia.
+ * Cards sem campo País (Portugal/Colômbia/Todos) não entram.
  */
 function getReleaseNotes(payload) {
   try {
@@ -3373,20 +3400,24 @@ function getReleaseNotes(payload) {
       if (isExcludedReleaseType(card.type_id, typeName)) return;
       var title = String(card.title || '').trim();
       if (!title) return;
-      if (!card.tag_ids) {
+      if (!Array.isArray(card.tag_ids) || !Array.isArray(card.custom_fields)) {
         try {
           var detail = businessmapGet(config, '/cards/' + card.card_id, '');
-          card.tag_ids = (detail.data && detail.data.tag_ids) || [];
+          var data = (detail && detail.data) || {};
+          if (!Array.isArray(card.tag_ids)) card.tag_ids = data.tag_ids || [];
+          if (!Array.isArray(card.custom_fields)) card.custom_fields = data.custom_fields || [];
         } catch (e) {
           Logger.log('[ReleaseNotes] card ' + card.card_id + ' ' + (e.message || e.toString()));
-          card.tag_ids = [];
+          if (!Array.isArray(card.tag_ids)) card.tag_ids = [];
+          if (!Array.isArray(card.custom_fields)) card.custom_fields = [];
         }
       }
-      var labels = cardTagNames(card, tagNames);
-      if (!cardMatchesReleaseNoteCountry(labels, country)) {
+      var paisLabels = cardPaisLabels(card);
+      if (!cardMatchesReleaseNoteCountry(paisLabels, country)) {
         skippedNoCountry++;
         return;
       }
+      var labels = cardTagNames(card, tagNames);
       var category = releaseNoteCategory(labels, typeName);
       grouped[category].push(title);
     });
@@ -3398,7 +3429,7 @@ function getReleaseNotes(payload) {
 
     var aviso = '';
     if (!total) {
-      aviso = 'Nenhum card com tag "' + country + '" (entrega/correção, fora Ticket, cancelado e infra) está ligado a esta release.';
+      aviso = 'Nenhum card com País "' + country + '" ou "Todos" (entrega/correção, fora Ticket, cancelado e infra) está ligado a esta release.';
     }
 
     return JSON.stringify({
