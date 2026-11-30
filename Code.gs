@@ -1653,6 +1653,121 @@ function regenerateBatmanSchedule(payload) {
   }
 }
 
+var DEPLOYS_CORE_HEADERS = [
+  'ID_Release', 'Release_Tribo_VD', 'Data_inicio_release',
+  'Data_fim_release', 'Release_Sistema', 'Data_Deploy',
+  'Responsavel', 'Status', 'Observacao', 'Instancia'
+];
+
+var DEPLOYS_HUB_HEADERS = [
+  'Controle_Release_ID',
+  'Coresponsavel'
+];
+
+/**
+ * Garante Planejamento_Deploys com colunas hub no fim (não altera índices 1–10).
+ */
+function ensureDeploysSheet(ss) {
+  var sheet = ss.getSheetByName('Planejamento_Deploys');
+  if (!sheet) {
+    sheet = ss.insertSheet('Planejamento_Deploys');
+    sheet.appendRow(DEPLOYS_CORE_HEADERS.concat(DEPLOYS_HUB_HEADERS));
+    return {
+      sheet: sheet,
+      controleReleaseIdCol: 11,
+      coresponsavelCol: 12
+    };
+  }
+
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0] || [];
+  if (!String(headers[0] || '').trim()) {
+    sheet.getRange(1, 1, 1, DEPLOYS_CORE_HEADERS.length).setValues([DEPLOYS_CORE_HEADERS]);
+    headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getDisplayValues()[0] || [];
+    lastCol = Math.max(sheet.getLastColumn(), 1);
+  }
+
+  var map = {};
+  headers.forEach(function(h, idx) {
+    var key = normalizeHeaderKey(h);
+    if (key) map[key] = idx + 1;
+  });
+
+  var nextCol = lastCol + 1;
+  DEPLOYS_HUB_HEADERS.forEach(function(name) {
+    var key = normalizeHeaderKey(name);
+    if (map[key]) return;
+    sheet.getRange(1, nextCol).setValue(name);
+    map[key] = nextCol;
+    nextCol += 1;
+  });
+
+  return {
+    sheet: sheet,
+    controleReleaseIdCol: map[normalizeHeaderKey('Controle_Release_ID')] || 11,
+    coresponsavelCol: map[normalizeHeaderKey('Coresponsavel')] || 12
+  };
+}
+
+function findMasterReleaseById(ss, controleReleaseId) {
+  var id = String(controleReleaseId || '').trim();
+  if (!id) return null;
+  var loaded = loadControleReleaseRows(ss);
+  var found = null;
+  loaded.rows.forEach(function(row) {
+    if (row.id === id) found = row;
+  });
+  return found;
+}
+
+function backfillDeployMasterLinks(ss, sheet, colMap, rows) {
+  var masters = loadControleReleaseRows(ss).rows.filter(function(r) {
+    return String(r.status || '').toLowerCase() !== 'cancelado';
+  });
+  if (!masters.length) return;
+
+  rows.forEach(function(item) {
+    if (!item.sheetRow || item.controleReleaseId) return;
+    var key = releaseMatchKey(item.releaseTribo);
+    if (!key) return;
+    var match = null;
+    masters.forEach(function(m) {
+      if (releaseMatchKey(m.releaseTribo) === key) match = m;
+    });
+    if (!match) return;
+    item.controleReleaseId = match.id;
+    sheet.getRange(item.sheetRow, colMap.controleReleaseIdCol).setValue(match.id);
+    if (!item.dataInicio && match.dataInicio) item.dataInicio = match.dataInicio;
+    if (!item.dataFim && match.dataFim) item.dataFim = match.dataFim;
+  });
+}
+
+function resolveDeployMasterFields(ss, payload) {
+  var controleReleaseId = String(payload && payload.controleReleaseId || '').trim();
+  if (!controleReleaseId) {
+    return { ok: false, message: 'Selecione a release mestre (Controle de Releases).' };
+  }
+  var master = findMasterReleaseById(ss, controleReleaseId);
+  if (!master) {
+    return { ok: false, message: 'Release mestre ' + controleReleaseId + ' não encontrada.' };
+  }
+  if (String(master.status || '').toLowerCase() === 'cancelado') {
+    return { ok: false, message: 'Release mestre cancelada não pode receber deploy.' };
+  }
+  var coresponsavel = String(payload && payload.coresponsavel || '').trim().toLowerCase();
+  if (!coresponsavel || coresponsavel.indexOf('@') === -1) {
+    return { ok: false, message: 'Informe o coresponsável (e-mail da squad).' };
+  }
+  return {
+    ok: true,
+    controleReleaseId: master.id,
+    releaseTribo: master.releaseTribo,
+    dataInicio: master.dataInicio,
+    dataFim: master.dataFim,
+    coresponsavel: coresponsavel
+  };
+}
+
 /**
  * Módulo Calendário: Busca a lista de deploys agendados (ocultando registros cancelados).
  */
@@ -1660,23 +1775,24 @@ function getDeploysScheduled() {
   try {
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha não encontrada.' });
-    
-    var sheet = ss.getSheetByName('Planejamento_Deploys');
-    if (!sheet) return JSON.stringify({ success: true, data: [] });
-    
+
+    var colMap = ensureDeploysSheet(ss);
+    var sheet = colMap.sheet;
     var data = sheet.getDataRange().getDisplayValues();
     if (!data || data.length <= 1) return JSON.stringify({ success: true, data: [] });
-    
-    var rows = data.slice(1);
+
+    var crIdx = colMap.controleReleaseIdCol - 1;
+    var coIdx = colMap.coresponsavelCol - 1;
+    var rows = [];
     var deploys = [];
 
-    rows.forEach(function(row) {
-      if (!row || !row[0]) return;
-      
-      var statusVal = String(row[7] || 'Agendado').trim();
-      if (statusVal.toLowerCase() === 'cancelado') return;
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row || !row[0]) continue;
 
-      deploys.push({
+      var statusVal = String(row[7] || 'Agendado').trim();
+      var item = {
+        sheetRow: i + 1,
         id: String(row[0] || '').trim(),
         releaseTribo: String(row[1] || '').trim(),
         dataInicio: String(row[2] || '').trim(),
@@ -1686,8 +1802,23 @@ function getDeploysScheduled() {
         responsavel: String(row[6] || '').trim(),
         status: statusVal,
         observacao: String(row[8] || '').trim(),
-        instancia: String(row[9] || '').trim()
-      });
+        instancia: String(row[9] || '').trim(),
+        controleReleaseId: String(row[crIdx] || '').trim(),
+        coresponsavel: String(row[coIdx] || '').trim()
+      };
+      rows.push(item);
+    }
+
+    try {
+      backfillDeployMasterLinks(ss, sheet, colMap, rows);
+    } catch (bfErr) {
+      Logger.log('[Deploys] backfill CR: ' + bfErr.toString());
+    }
+
+    rows.forEach(function(item) {
+      if (String(item.status || '').toLowerCase() === 'cancelado') return;
+      delete item.sheetRow;
+      deploys.push(item);
     });
 
     return JSON.stringify({ success: true, data: deploys });
@@ -1698,53 +1829,58 @@ function getDeploysScheduled() {
 
 /**
  * Salva um novo deploy com validação de permissão RBAC e bloqueio de datas.
+ * Fase A hub: exige Controle_Release_ID + Coresponsavel; janela vem da mestre.
  */
 function saveDeploySchedule(payload) {
   try {
     if (!isUserAuthorized()) {
-      return JSON.stringify({ 
-        success: false, 
-        message: 'Acesso negado: Apenas membros da squad vd+ Core podem realizar agendamentos.' 
+      return JSON.stringify({
+        success: false,
+        message: 'Acesso negado: Apenas membros da squad vd+ Core podem realizar agendamentos.'
       });
     }
 
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
-    
-    var sheet = ss.getSheetByName('Planejamento_Deploys');
-    if (!sheet) {
-      sheet = ss.insertSheet('Planejamento_Deploys');
-      sheet.appendRow([
-        'ID_Release', 'Release_Tribo_VD', 'Data_inicio_release', 
-        'Data_fim_release', 'Release_Sistema', 'Data_Deploy',
-        'Responsavel', 'Status', 'Observacao', 'Instancia'
-      ]);
-    }
-    
-    var isBlocked = validateDeployDate(payload.dataDeploy);
-    if (isBlocked.blocked) {
-      return JSON.stringify({ 
-        success: false, 
-        message: 'A data selecionada para o deploy (' + payload.dataDeploy + ') está bloqueada: ' + isBlocked.reason 
-      });
+
+    var resolved = resolveDeployMasterFields(ss, payload);
+    if (!resolved.ok) return JSON.stringify({ success: false, message: resolved.message });
+
+    var colMap = ensureDeploysSheet(ss);
+    var sheet = colMap.sheet;
+
+    var nextStatus = 'Agendado';
+    var skipsDateCheck = false;
+    if (!skipsDateCheck) {
+      var isBlocked = validateDeployDate(payload.dataDeploy);
+      if (isBlocked.blocked) {
+        return JSON.stringify({
+          success: false,
+          message: 'A data selecionada para o deploy (' + payload.dataDeploy + ') está bloqueada: ' + isBlocked.reason
+        });
+      }
     }
 
     var idGenerated = nextReleaseId(sheet);
-
     var userEmail = Session.getActiveUser().getEmail() || 'usuario@grupoboticario.com.br';
 
-    sheet.appendRow([
+    var rowValues = [
       idGenerated,
-      payload.releaseTribo || '',
-      payload.dataInicio || '',
-      payload.dataFim || '',
+      resolved.releaseTribo,
+      resolved.dataInicio,
+      resolved.dataFim,
       payload.releaseSistema || '',
       payload.dataDeploy || '',
       userEmail,
-      'Agendado',
+      nextStatus,
       payload.observacao || '',
       payload.instancia || ''
-    ]);
+    ];
+    var maxCol = Math.max(colMap.controleReleaseIdCol, colMap.coresponsavelCol, 10);
+    while (rowValues.length < maxCol) rowValues.push('');
+    rowValues[colMap.controleReleaseIdCol - 1] = resolved.controleReleaseId;
+    rowValues[colMap.coresponsavelCol - 1] = resolved.coresponsavel;
+    sheet.appendRow(rowValues);
 
     return JSON.stringify({ success: true, message: 'Deploy agendado com sucesso!', id: idGenerated });
   } catch (e) {
@@ -1754,13 +1890,14 @@ function saveDeploySchedule(payload) {
 
 /**
  * Atualiza um deploy com validação de permissão RBAC.
+ * Fase A hub: exige Controle_Release_ID + Coresponsavel; janela vem da mestre.
  */
 function updateDeploySchedule(payload) {
   try {
     if (!isUserAuthorized()) {
-      return JSON.stringify({ 
-        success: false, 
-        message: 'Acesso negado: Apenas membros da squad vd+ Core podem alterar agendamentos.' 
+      return JSON.stringify({
+        success: false,
+        message: 'Acesso negado: Apenas membros da squad vd+ Core podem alterar agendamentos.'
       });
     }
 
@@ -1770,18 +1907,21 @@ function updateDeploySchedule(payload) {
 
     var ss = getActiveDb();
     if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
-    
-    var sheet = ss.getSheetByName('Planejamento_Deploys');
-    if (!sheet) return JSON.stringify({ success: false, message: 'Aba "Planejamento_Deploys" não encontrada.' });
-    
+
+    var resolved = resolveDeployMasterFields(ss, payload);
+    if (!resolved.ok) return JSON.stringify({ success: false, message: resolved.message });
+
+    var colMap = ensureDeploysSheet(ss);
+    var sheet = colMap.sheet;
+
     var nextStatus = payload.status || 'Agendado';
     var skipsDateCheck = nextStatus === 'Em definição' || nextStatus === 'Cancelado';
     if (!skipsDateCheck) {
       var isBlocked = validateDeployDate(payload.dataDeploy);
       if (isBlocked.blocked) {
-        return JSON.stringify({ 
-          success: false, 
-          message: 'A nova data selecionada para o deploy (' + payload.dataDeploy + ') está bloqueada: ' + isBlocked.reason 
+        return JSON.stringify({
+          success: false,
+          message: 'A nova data selecionada para o deploy (' + payload.dataDeploy + ') está bloqueada: ' + isBlocked.reason
         });
       }
     }
@@ -1802,18 +1942,23 @@ function updateDeploySchedule(payload) {
       return JSON.stringify({ success: false, message: 'Deploy com ID ' + payload.id + ' não foi encontrado na planilha.' });
     }
 
-    sheet.getRange(rowIndex, 1, 1, 10).setValues([[
+    var maxCol = Math.max(colMap.controleReleaseIdCol, colMap.coresponsavelCol, 10);
+    var rowValues = [
       payload.id,
-      payload.releaseTribo || '',
-      payload.dataInicio || '',
-      payload.dataFim || '',
+      resolved.releaseTribo,
+      resolved.dataInicio,
+      resolved.dataFim,
       payload.releaseSistema || '',
       payload.dataDeploy || '',
       currentOwner,
       nextStatus,
       payload.observacao || '',
       payload.instancia || ''
-    ]]);
+    ];
+    while (rowValues.length < maxCol) rowValues.push('');
+    rowValues[colMap.controleReleaseIdCol - 1] = resolved.controleReleaseId;
+    rowValues[colMap.coresponsavelCol - 1] = resolved.coresponsavel;
+    sheet.getRange(rowIndex, 1, 1, maxCol).setValues([rowValues]);
 
     return JSON.stringify({ success: true, message: 'Deploy ' + payload.id + ' atualizado com sucesso!' });
   } catch (e) {
@@ -2991,79 +3136,319 @@ function buildReleaseNotesText(releaseName, deployDate, grouped) {
 }
 
 /**
- * Gera o texto de release notes de uma linha de Planejamento_Deploys.
- * payload: { id: 'REL-001' }
+
+ * Opções do seletor de Release Notes: releases mestres ativas (+ dataDeploy de deploy vinculado).
+
  */
-function getReleaseNotes(payload) {
+
+function getReleaseNotesOptions() {
+
   try {
-    var deployId = String(payload && payload.id || '').trim();
-    if (!deployId) {
-      return JSON.stringify({ success: false, message: 'Selecione uma release.' });
-    }
-    var listed = JSON.parse(getDeploysScheduled());
-    if (!listed.success) return JSON.stringify(listed);
-    var deploy = null;
-    (listed.data || []).forEach(function(item) {
-      if (item.id === deployId) deploy = item;
+
+    var ss = getActiveDb();
+
+    if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
+
+
+
+    var masters = loadControleReleaseRows(ss).rows.filter(function(r) {
+
+      return String(r.status || '').toLowerCase() !== 'cancelado';
+
     });
-    if (!deploy) {
-      return JSON.stringify({ success: false, message: 'A release não está na planilha.' });
+
+
+
+    var listed = JSON.parse(getDeploysScheduled());
+
+    var deploys = (listed && listed.success) ? (listed.data || []) : [];
+
+
+
+    var options = masters.map(function(master) {
+
+      var linked = deploys.filter(function(d) {
+
+        return String(d.controleReleaseId || '').trim() === master.id
+
+          || (!d.controleReleaseId && releaseMatchKey(d.releaseTribo) === releaseMatchKey(master.releaseTribo));
+
+      });
+
+      var preferred = null;
+
+      linked.forEach(function(d) {
+
+        if (!preferred) preferred = d;
+
+        if (String(d.instancia || '').toLowerCase().indexOf('portugal') !== -1) preferred = d;
+
+      });
+
+      return {
+
+        id: master.id,
+
+        controleReleaseId: master.id,
+
+        releaseTribo: master.releaseTribo,
+
+        dataInicio: master.dataInicio,
+
+        dataFim: master.dataFim,
+
+        dataDeploy: preferred ? preferred.dataDeploy : '',
+
+        instancia: preferred ? preferred.instancia : ''
+
+      };
+
+    });
+
+
+
+    options.sort(function(a, b) {
+
+      return String(a.releaseTribo || '').localeCompare(String(b.releaseTribo || ''), 'pt-BR');
+
+    });
+
+
+
+    return JSON.stringify({ success: true, data: options });
+
+  } catch (e) {
+
+    return JSON.stringify({ success: false, message: e.toString() });
+
+  }
+
+}
+
+
+
+/**
+
+ * payload preferido: { controleReleaseId: 'CR-xxx' }
+
+ * legado: { id: 'REL-xxx' } (linha de Planejamento_Deploys)
+
+ */
+
+function getReleaseNotes(payload) {
+
+  try {
+
+    var controleReleaseId = String(payload && payload.controleReleaseId || '').trim();
+
+    var deployId = String(payload && payload.id || '').trim();
+
+
+
+    var listed = JSON.parse(getDeploysScheduled());
+
+    if (!listed.success) return JSON.stringify(listed);
+
+    var deploys = listed.data || [];
+
+
+
+    var releaseTribo = '';
+
+    var dataDeploy = '';
+
+    var instancia = '';
+
+    var resultId = '';
+
+
+
+    if (controleReleaseId) {
+
+      var ss = getActiveDb();
+
+      if (!ss) return JSON.stringify({ success: false, message: 'Planilha ativa não encontrada.' });
+
+      var master = findMasterReleaseById(ss, controleReleaseId);
+
+      if (!master) {
+
+        return JSON.stringify({ success: false, message: 'Release mestre ' + controleReleaseId + ' não encontrada.' });
+
+      }
+
+      releaseTribo = master.releaseTribo;
+
+      resultId = master.id;
+
+      var linked = deploys.filter(function(d) {
+
+        return String(d.controleReleaseId || '').trim() === master.id
+
+          || (!d.controleReleaseId && releaseMatchKey(d.releaseTribo) === releaseMatchKey(master.releaseTribo));
+
+      });
+
+      var preferred = null;
+
+      linked.forEach(function(d) {
+
+        if (!preferred) preferred = d;
+
+        if (String(d.instancia || '').toLowerCase().indexOf('portugal') !== -1) preferred = d;
+
+      });
+
+      if (preferred) {
+
+        dataDeploy = preferred.dataDeploy;
+
+        instancia = preferred.instancia;
+
+      }
+
+    } else if (deployId) {
+
+      var deploy = null;
+
+      deploys.forEach(function(item) {
+
+        if (item.id === deployId) deploy = item;
+
+      });
+
+      if (!deploy) {
+
+        return JSON.stringify({ success: false, message: 'A release não está na planilha.' });
+
+      }
+
+      releaseTribo = deploy.releaseTribo;
+
+      dataDeploy = deploy.dataDeploy;
+
+      instancia = deploy.instancia;
+
+      resultId = deploy.controleReleaseId || deploy.id;
+
+    } else {
+
+      return JSON.stringify({ success: false, message: 'Selecione uma release.' });
+
     }
+
+
 
     var config = businessmapConfig();
+
     if (!config) {
+
       return JSON.stringify({ success: false, message: 'Configure BUSINESSMAP_BASE_URL e BUSINESSMAP_API_KEY nas Script Properties.' });
+
     }
 
-    var releaseCard = findReleaseCard(config, deploy.releaseTribo);
+
+
+    var releaseCard = findReleaseCard(config, releaseTribo);
+
     var ids = relativeCardIds(config, releaseCard);
+
     var typeNames = boardTypeNameMap(config);
+
     var tagNames = tagLabelMap(config);
+
     var grouped = {};
+
     releaseNoteCategories().forEach(function(category) { grouped[category.nome] = []; });
+
     var squadBoard = String(releaseNoteRules().squadBoardId);
+
     var total = 0;
 
+
+
     cardsByIds(config, ids).forEach(function(card) {
+
       if (String(card.board_id) !== squadBoard) return;
+
       if (isCancelledThroughputCard(card)) return;
+
       var typeName = typeNames[String(card.type_id)];
+
       if (isExcludedReleaseType(card.type_id, typeName)) return;
+
       var title = String(card.title || '').trim();
+
       if (!title) return;
+
       if (!card.tag_ids) {
+
         try {
+
           var detail = businessmapGet(config, '/cards/' + card.card_id, '');
+
           card.tag_ids = (detail.data && detail.data.tag_ids) || [];
+
         } catch (e) {
+
           Logger.log('[ReleaseNotes] card ' + card.card_id + ' ' + (e.message || e.toString()));
+
           card.tag_ids = [];
+
         }
+
       }
+
       var category = releaseNoteCategory(cardTagNames(card, tagNames), typeName);
+
       grouped[category].push(title);
+
       total++;
+
     });
+
+
 
     Object.keys(grouped).forEach(function(name) {
+
       grouped[name].sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
+
     });
 
+
+
     return JSON.stringify({
+
       success: true,
-      id: deploy.id,
-      release: deploy.releaseTribo,
-      dataDeploy: deploy.dataDeploy,
-      instancia: deploy.instancia,
+
+      id: resultId,
+
+      controleReleaseId: controleReleaseId || '',
+
+      release: releaseTribo,
+
+      dataDeploy: dataDeploy,
+
+      instancia: instancia,
+
       total: total,
+
       aviso: total ? '' : 'Nenhum card do VD Plataforma Core, fora Ticket e cancelado, está ligado a esta release.',
-      texto: buildReleaseNotesText(deploy.releaseTribo, deploy.dataDeploy, grouped)
+
+      texto: buildReleaseNotesText(releaseTribo, dataDeploy, grouped)
+
     });
+
   } catch (e) {
+
     Logger.log('[ReleaseNotes] ' + e.toString());
+
     return JSON.stringify({ success: false, message: e.message || e.toString() });
+
   }
+
 }
+
 /**
  * ========== Controle de Releases ==========
  * Aba Controle_Releases; Batman derivado da Escala_Sustentacao; import BM dry-run + confirm.

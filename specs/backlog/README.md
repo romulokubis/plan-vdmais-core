@@ -12,11 +12,11 @@ Itens **ainda não** incorporados (ou só parcialmente) na spec de produto.
 
 | Item | Arquivo | Origem |
 | --- | --- | --- |
-| Controle de Releases como hub (centralização) | [`controle-de-releases-hub.md`](./controle-de-releases-hub.md) | Chat — visão futura |
+| — | — | Nenhum item aberto no momento |
 
 Itens promovidos recentemente:
 
 - regenerar escala → `specs/features/regenerar-escala/`
 - controle de releases (fase 1) → `specs/features/controle-de-releases/` (registro em [`controle-de-releases.md`](./controle-de-releases.md))
 - unificação Releases & Batman → `specs/features/releases-batman/`
-
+- controle de releases hub → `specs/features/controle-de-releases-hub/` (registro em [`controle-de-releases-hub.md`](./controle-de-releases-hub.md))

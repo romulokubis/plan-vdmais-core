@@ -18,8 +18,10 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release Tribo VD *</label>
-          <input type="text" id="inputReleaseTribo" required placeholder="Ex: Release 5.16" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none" />
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release mestre *</label>
+          <select id="inputControleReleaseId" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none cursor-pointer">
+            <option value="">Carregando releases…</option>
+          </select>
         </div>
 
         <div>
@@ -47,12 +49,12 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Início do Desenvolvimento</label>
-          <input type="date" id="inputDataInicio" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none" />
+          <input type="date" id="inputDataInicio" readonly disabled class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900/50 text-slate-500 cursor-not-allowed" />
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fim do Desenvolvimento</label>
-          <input type="date" id="inputDataFim" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none" />
+          <input type="date" id="inputDataFim" readonly disabled class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900/50 text-slate-500 cursor-not-allowed" />
         </div>
       </div>
 
@@ -67,9 +69,16 @@
           </select>
         </div>
 
-        <div id="responsavelContainer" class="col-span-full">
+        <div id="responsavelContainer">
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Responsável</label>
           <input type="email" id="inputResponsavel" readonly disabled class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900/50 text-slate-500 cursor-not-allowed" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Coresponsável *</label>
+          <select id="inputCoresponsavel" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:ring-2 focus:ring-[#008775] focus:outline-none cursor-pointer">
+            <option value="">Carregando squad…</option>
+          </select>
         </div>
       </div>
 
@@ -97,6 +106,9 @@ window.DeployModal = (function() {
   var backdrop = document.getElementById('deployModalBackdrop');
   var feedback = document.getElementById('modalFeedback');
   var btnSubmit = document.getElementById('btnSubmitDeploy');
+  var masters = [];
+  var members = [];
+  var pendingOpenData = null;
 
   function formatDateForInput(dateStr) {
     if (!dateStr) return '';
@@ -108,49 +120,159 @@ window.DeployModal = (function() {
     return dateStr;
   }
 
-  function open(data) {
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderMasterOptions(selectedId) {
+    var select = document.getElementById('inputControleReleaseId');
+    if (!select) return;
+    if (!masters.length) {
+      select.innerHTML = '<option value="">Nenhuma release mestre ativa</option>';
+      return;
+    }
+    select.innerHTML = '<option value="">Selecione a release…</option>' + masters.map(function(m) {
+      var label = m.releaseTribo + ' (' + m.id + ')';
+      if (m.dataInicio && m.dataFim) label += ' · ' + m.dataInicio + '–' + m.dataFim;
+      var sel = selectedId && selectedId === m.id ? ' selected' : '';
+      return '<option value="' + escapeHtml(m.id) + '"' + sel + '>' + escapeHtml(label) + '</option>';
+    }).join('');
+  }
+
+  function renderMemberOptions(selectedEmail) {
+    var select = document.getElementById('inputCoresponsavel');
+    if (!select) return;
+    if (!members.length) {
+      select.innerHTML = '<option value="">Nenhum integrante na squad</option>';
+      return;
+    }
+    var selected = String(selectedEmail || '').trim().toLowerCase();
+    select.innerHTML = '<option value="">Selecione o coresponsável…</option>' + members.map(function(m) {
+      var email = String(m.email || '').trim().toLowerCase();
+      var label = (m.nome || email) + (m.nome ? ' · ' + email : '');
+      var sel = selected && selected === email ? ' selected' : '';
+      return '<option value="' + escapeHtml(email) + '"' + sel + '>' + escapeHtml(label) + '</option>';
+    }).join('');
+  }
+
+  function applyMasterWindow(controleReleaseId) {
+    var master = null;
+    masters.forEach(function(m) {
+      if (m.id === controleReleaseId) master = m;
+    });
+    document.getElementById('inputDataInicio').value = master ? formatDateForInput(master.dataInicio) : '';
+    document.getElementById('inputDataFim').value = master ? formatDateForInput(master.dataFim) : '';
+  }
+
+  function fillForm(data) {
     var isEdit = !!(data && data.id);
-    
+    var statusContainer = document.getElementById('statusContainer');
+
     document.getElementById('deployModalTitle').innerText = isEdit ? 'Editar Deploy (' + data.id + ')' : 'Agendar Novo Deploy';
     document.getElementById('deployModalIcon').innerText = isEdit ? '✏️' : '🚀';
-    
-    var statusContainer = document.getElementById('statusContainer');
-    var responsavelContainer = document.getElementById('responsavelContainer');
-    
+
     if (isEdit) {
       statusContainer.classList.remove('hidden');
-      responsavelContainer.classList.remove('col-span-full');
-      
       document.getElementById('inputId').value = data.id || '';
-      document.getElementById('inputReleaseTribo').value = data.releaseTribo || '';
       document.getElementById('inputReleaseSistema').value = data.releaseSistema || '';
       document.getElementById('inputInstancia').value = data.instancia || '';
       document.getElementById('inputDataDeploy').value = formatDateForInput(data.dataDeploy);
-      document.getElementById('inputDataInicio').value = formatDateForInput(data.dataInicio);
-      document.getElementById('inputDataFim').value = formatDateForInput(data.dataFim);
       document.getElementById('inputStatus').value = data.status || 'Agendado';
       document.getElementById('inputObservacao').value = data.observacao || '';
       document.getElementById('inputResponsavel').value = data.responsavel || '';
+      renderMasterOptions(data.controleReleaseId || '');
+      renderMemberOptions(data.coresponsavel || '');
+      applyMasterWindow(data.controleReleaseId || '');
     } else {
       statusContainer.classList.add('hidden');
-      responsavelContainer.classList.add('col-span-full');
-      
       var form = document.getElementById('deployForm');
       if (form) form.reset();
       document.getElementById('inputId').value = '';
       document.getElementById('inputStatus').value = 'Agendado';
+      renderMasterOptions('');
+      renderMemberOptions('');
+      applyMasterWindow('');
+    }
+  }
+
+  function loadLookupsThenOpen(data) {
+    pendingOpenData = data || null;
+
+    function finish() {
+      fillForm(pendingOpenData);
+      if (!pendingOpenData || !pendingOpenData.id) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function(email) {
+              var respInput = document.getElementById('inputResponsavel');
+              if (respInput) respInput.value = email || '';
+            })
+            .getUserEmail();
+        }
+      }
+      pendingOpenData = null;
     }
 
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      masters = [
+        { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026' },
+        { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026' }
+      ];
+      members = [
+        { nome: 'Ana Silva', email: 'ana.silva@grupoboticario.com.br' },
+        { nome: 'Bruno Costa', email: 'bruno.costa@grupoboticario.com.br' }
+      ];
+      finish();
+      return;
+    }
+
+    var pending = 2;
+    function doneOne() {
+      pending -= 1;
+      if (pending <= 0) finish();
+    }
+
+    google.script.run
+      .withSuccessHandler(function(responseStr) {
+        try {
+          var resp = JSON.parse(responseStr);
+          masters = (resp.success && resp.data) ? resp.data : [];
+        } catch (e) {
+          masters = [];
+        }
+        doneOne();
+      })
+      .withFailureHandler(function() {
+        masters = [];
+        doneOne();
+      })
+      .getReleaseControls();
+
+    google.script.run
+      .withSuccessHandler(function(responseStr) {
+        try {
+          var resp = JSON.parse(responseStr);
+          members = (resp.success && resp.data) ? resp.data : [];
+        } catch (e) {
+          members = [];
+        }
+        doneOne();
+      })
+      .withFailureHandler(function() {
+        members = [];
+        doneOne();
+      })
+      .getSquadMembers();
+  }
+
+  function open(data) {
+    if (feedback) feedback.classList.add('hidden');
     if (backdrop) backdrop.classList.remove('hidden');
-
-    if (!isEdit && typeof google !== 'undefined' && google.script && google.script.run) {
-      google.script.run
-        .withSuccessHandler(function(email) {
-          var respInput = document.getElementById('inputResponsavel');
-          if (respInput) respInput.value = email || '';
-        })
-        .getUserEmail();
-    }
+    loadLookupsThenOpen(data);
   }
 
   function close() {
@@ -180,15 +302,28 @@ window.DeployModal = (function() {
 
     var payload = {
       id: idVal,
-      releaseTribo: document.getElementById('inputReleaseTribo').value,
+      controleReleaseId: document.getElementById('inputControleReleaseId').value,
       releaseSistema: document.getElementById('inputReleaseSistema').value,
       instancia: document.getElementById('inputInstancia').value,
-      dataInicio: document.getElementById('inputDataInicio').value,
-      dataFim: document.getElementById('inputDataFim').value,
       dataDeploy: document.getElementById('inputDataDeploy').value,
       status: document.getElementById('inputStatus').value || 'Agendado',
-      observacao: document.getElementById('inputObservacao').value
+      observacao: document.getElementById('inputObservacao').value,
+      coresponsavel: document.getElementById('inputCoresponsavel').value
     };
+
+    if (!payload.controleReleaseId) {
+      showMessage('Selecione a release mestre.', true);
+      btnSubmit.disabled = false;
+      btnSubmit.innerText = 'Confirmar Agendamento';
+      return;
+    }
+
+    if (!payload.coresponsavel) {
+      showMessage('Selecione o coresponsável.', true);
+      btnSubmit.disabled = false;
+      btnSubmit.innerText = 'Confirmar Agendamento';
+      return;
+    }
 
     var needsDate = payload.status !== 'Em definição' && payload.status !== 'Cancelado';
     if (needsDate && !payload.dataDeploy) {
@@ -248,6 +383,12 @@ window.DeployModal = (function() {
 
   return {
     init: function() {
+      var masterSelect = document.getElementById('inputControleReleaseId');
+      if (masterSelect) {
+        masterSelect.addEventListener('change', function() {
+          applyMasterWindow(masterSelect.value);
+        });
+      }
       window.addEventListener('vdCore:openDeployModal', function(e) {
         var deployData = (e && e.detail) ? e.detail : null;
         open(deployData);
