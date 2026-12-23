@@ -3,7 +3,7 @@
 Aplicação web em Google Apps Script, vinculada à planilha **Plan Engenharia - DB**, com leitura de cards na Businessmap API v2. Centraliza a operação da squad vd+ Core:
 
 1. **Capacidade.** Dias efetivos da squad num período, com waterfall de descontos e previsão de cards por Monte Carlo. A conta é por pessoa no servidor; a tela não mostra pessoa.
-2. **Releases & Batman.** Aba unificada: Batman da vez, calendário mensal de releases, cronograma de turnos e CRUD/import de janelas tribais — regras únicas de plantão vinculadas à release.
+2. **Releases e Batman.** Duas abas: **Releases** (calendário, lista, CRUD/import de janelas) e **Batman** (hero, cronograma, atribuir plantão) — regras únicas de plantão vinculadas à release mestre.
 3. **Calendário de deploy.** Releases por instância (Portugal e Colômbia), com bloqueio de datas proibidas.
 4. **Feriados e recesso.** Feriados da planilha e pontes calculadas, com indicação de quais bloqueiam deploy.
 5. **Release notes.** Markdown executivo por país (campo País Portugal/Colômbia/Todos): Principais Entregas + Correções.
@@ -64,8 +64,9 @@ Regras:
 | `LoadingOverlay.html` | Overlay global vd+ Pulse (`window.VdLoading`) |
 | `HeaderModule.html` | Saudação e tema |
 | `CapacityModule.html` | Capacidade e gráfico |
-| `ReleasesBatmanModule.html` | Aba unificada Releases & Batman (`window.ReleasesBatmanModule`) |
-| `BatmanModule.html` / `ReleasesControlModule.html` | Legados (não incluídos no shell; substituídos pela aba unificada) |
+| `ReleasesModule.html` | Aba Releases — calendário, lista, CRUD/import (`window.ReleasesModule`) |
+| `BatmanModule.html` | Aba Batman — hero, cronograma, atribuir (`window.BatmanModule`) |
+| `ReleasesControlModule.html` | Legado (não incluído no shell) |
 | `CalendarModule.html` | Lista de deploys por mês, editar e cancelar |
 | `DeployModal.html` | Formulário de criar e editar deploy |
 | `HolidaysModule.html` | Feriados, pontes e recesso por ano |
@@ -78,7 +79,8 @@ Regras:
 | Aba | Container | Módulo |
 | --- | --- | --- |
 | 📊 Capacidade da Squad | `view-capacity` | `CapacityModule` |
-| 🦇 Releases & Batman | `view-releases-batman` | `ReleasesBatmanModule` |
+| 📋 Releases | `view-releases` | `ReleasesModule` |
+| 🦇 Batman | `view-batman` | `BatmanModule` |
 | 📅 Calendário de Deploy | `view-calendar` | `CalendarModule` |
 | 🌴 Feriados & Recesso | `view-holidays` | `HolidaysModule` |
 | 📦 Release Notes | `view-releasenotes` | `ReleaseNotesModule` |
@@ -166,11 +168,11 @@ Uma linha é a **release tribal** (janela de desenvolvimento), independente do d
 | Batman_Email | E-mail do plantonista da release (coluna **no fim**; fase C) |
 | Batman_Nome | Nome exibido (coluna **no fim**; fase C) |
 
-Criar / editar / cancelar pela aba **Releases & Batman**, quem tem `canEdit`. Atribuir Batman: `Tech Manager`. Cancelar é exclusão lógica (`Status = Cancelado`).
+Criar / editar / cancelar pela aba **Releases**, quem tem `canEdit`. Atribuir Batman pela aba **Batman** (ou no form da release): `Tech Manager`. Cancelar é exclusão lógica (`Status = Cancelado`) e **invalida o espelho** na escala.
 
 Import Businessmap (board `879`, workflow `8641`): dry-run obrigatório lista **todas** as releases elegíveis (criar / atualizar / ignorar). Na confirmação o usuário **seleciona** quais aplicar; o servidor revalida e só **cria**/**atualiza** as marcadas (`Data_Inicio`/`Data_Fim`/`Businessmap_Card_Id`/`Origem`). Não altera `Observacao`/Batman nem reativa cancelados. Datas preferem campos do card; se faltarem, parse do intervalo no título (ex.: `Release 5.18 (29/09 a 12/10)`).
 
-**Batman (fase C):** fonte preferencial = colunas da entidade. A escala recebe um **espelho** (1 turno com `Controle_Release_ID`) para hero/cronograma/capacidade. Sem Batman na entidade, a UI ainda pode derivar da escala (legado).
+**Batman (fase C + ADR 004):** fonte **canônica** = colunas da entidade. A escala recebe um **espelho** (1 turno com `Controle_Release_ID`) para hero/cronograma/capacidade. Sem Batman na entidade, a UI ainda pode derivar da escala (legado). Cancelar release ou limpar Batman cancela o espelho. Hero/capacidade ignoram turnos cujo CR está `Cancelado`.
 
 ### `Planejamento_Deploys`
 
@@ -178,7 +180,7 @@ Uma linha é o deploy de uma release em uma instância. Cada release da tribo co
 
 | Coluna | Conteúdo |
 | --- | --- |
-| ID_Release | `REL-001`, `REL-002`, ... |
+| ID_Deploy | `REL-001`, `REL-002`, ... (header legado `ID_Release` aceito na leitura) |
 | Release_Tribo_VD | Ex.: `Release 5.16` (canônico da mestre quando vinculado) |
 | Data_inicio_release | Início da janela (espelha a mestre quando há `Controle_Release_ID`) |
 | Data_fim_release | Fim da janela (espelha a mestre quando há vínculo) |
@@ -271,7 +273,7 @@ A validação roda no backend ao criar e ao editar. A mensagem de recusa diz o m
 
 Criar:
 
-- O ID é o maior número de `ID_Release` existente mais um, no formato `REL-000`.
+- O ID é o maior número de `ID_Deploy` / `ID_Release` existente mais um, no formato `REL-000`.
 - Exige `Controle_Release_ID` (release mestre ativa) e `Coresponsavel` (e-mail da squad).
 - `Release_Tribo_VD`, `Data_inicio_release` e `Data_fim_release` vêm da mestre.
 - `Responsavel` é o e-mail da sessão.
@@ -287,45 +289,44 @@ Cancelar é exclusão lógica: o status vira `Cancelado`. Deploys cancelados nã
 
 O calendário lista os deploys agrupados por mês da `Data_Deploy`, ou da `Data_inicio_release` quando não há data de deploy, em ordem cronológica. Cada card mostra instância, release do sistema, status, release da tribo, `Controle_Release_ID`, coresponsável (quando houver), janela de desenvolvimento e data do deploy.
 
-## Releases & Batman (aba unificada)
+## Releases (aba)
 
-Substitui as antigas abas Escala/Batman e Controle de Releases. Persiste em `Controle_Releases` + `Escala_Sustentacao`. Não altera `Planejamento_Deploys` nesta fase.
+Planejamento de janelas tribais. Persiste em `Controle_Releases`. Módulo: `ReleasesModule`.
 
-Ordem da tela:
+1. **Calendário mensal** — semana **DOM→SÁB**. **Camadas:** barras de release contínuas na janela (incluindo feriado P1; sem barras no fim de semana); feriado como marcador compacto no dia; chip Batman só em **dia útil** com release. Se houver mais de 2 releases no dia, chip `+N`.
+2. **Releases do período** — cards com nome, `CR-xxx`, janela, dias úteis e Batman. **Contexto** (feriados/ausências/impacto) colapsável por padrão, com contagens no toggle. Overlays são projeção (não campos gravados).
 
-1. **Hero** — Batman da vez (turno que contém hoje) + chip da release vinculada.
-2. **Calendário mensal** — semana **DOM→SÁB**; faixas de release só em dias úteis; feriados P1 só em dia útil; chip Batman só em dia útil com release (regra unificada: turno que contém o dia; se vários, prefere `Controle_Release_ID` da release do dia).
-3. **Releases do período** — cards com janela, dias úteis, **Batman da entidade** (`Batman_Email` / `Batman_Nome`; fallback escala só para legado), overlays de **feriados/pontes P1** e **ausências**, e **impacto** (capacidade efetiva / % de redução).
-4. **Cronograma por release** — cards de próximos + histórico colapsável (layout da antiga Escala). Hero / dia a dia ainda leem a escala espelhada.
+Ações: **Nova release**, **Importar BM** (`canEdit`). Form de release pode setar Batman se Tech Manager (espelha na escala).
 
-Ações: **Nova release**, **Importar BM** (`canEdit`), **Atribuir Batman** (`Tech Manager`: release mestre + Batman → grava na entidade e espelha 1 turno na escala). Sem rodízio global por quantidade/semanas.
+Backend: `getReleaseControls`, `saveReleaseControl` / `updateReleaseControl` (propaga janela aos deploys + espelho), `cancelReleaseControl` (invalida espelho), import BM.
 
-Backend: `getEscalaBatman`, `getReleaseControls`, `regenerateBatmanSchedule` (só atribuição por release), `saveReleaseControl` / `updateReleaseControl` (colunas Batman + espelho), `cancelReleaseControl`, import BM, `getEscalaRosterMembers`. `getCapacity` aceita `controleReleaseId`.
+## Batman (aba)
+
+Plantão e cronograma. Módulo: `BatmanModule`. Persiste espelho em `Escala_Sustentacao`; canônico em `Controle_Releases`.
+
+1. **Hero** — Batman da vez (turno ativo que contém hoje, ignorando CR cancelado) + chip da release.
+2. **Cronograma** — próximos + histórico colapsável; filtros e busca.
+
+Ação: **Atribuir Batman** (`Tech Manager`: release mestre + Batman → entidade + espelho). API: `assignBatman` (alias de `regenerateBatmanSchedule`). Sem rodízio global.
 
 ## Escala de sustentação
 
-O plantonista vigente é o do turno cujo intervalo `Data_Inicio`–`Data_Fim` contém a data de hoje.
+O plantonista vigente é o do turno cujo intervalo `Data_Inicio`–`Data_Fim` contém a data de hoje, **exceto** turnos cujo `Controle_Release_ID` aponta a mestre `Cancelado` ou cujo `Status` na escala é `Cancelado`.
 
-**Duração do turno (regra operacional atual):** o Batman permanece durante a **vigência da release de negócio** (janela em `Controle_Releases`). Não é plantão de um dia: a pessoa cobre todo o intervalo do turno. `Duracao_Semanas` reflete essa janela (antes o padrão operacional era 2 semanas fixas). A UI do Controle de Releases pode mostrar o nome **no dia** do calendário; o vínculo real é o turno completo.
+**Duração do turno:** o Batman permanece durante a **vigência da release** (janela em `Controle_Releases`). `Duracao_Semanas` reflete essa janela.
 
 Ao carregar a escala, o backend:
 
 1. Garante as colunas `Release_Tribo_VD` e `Controle_Release_ID` no fim da aba (sem alterar índices das colunas 1–8).
-2. Grava a coluna `Status` de cada turno com as duas datas preenchidas:
+2. Grava a coluna `Status` de cada turno com as duas datas preenchidas (exceto já `Cancelado`):
    - `Data_Fim` anterior a hoje: `Concluído`.
    - O intervalo contém hoje: `Ativo`.
    - `Data_Inicio` posterior a hoje: `Programado`.
-3. Turnos sem `Release_Tribo_VD` podem receber backfill por maior sobreposição com uma release `Ativo` em `Controle_Releases` (só preenche vazios).
-
-Turno sem data interpretável não tem status alterado.
-
-A UI unificada (**Releases & Batman**) mostra o hero e o cronograma descritos na seção anterior. O selo de status usa o valor já gravado. Não há tabela plana infinita.
+3. Turnos sem `Release_Tribo_VD` podem receber backfill por maior sobreposição com uma release `Ativo` (só preenche vazios).
 
 Podem ser Batman só integrantes com `Ativo_Escala = Sim`.
 
-O Tech Manager **atribui Batman** a uma release ativa: grava `Batman_Email`/`Batman_Nome` e **espelha/atualiza** 1 turno na escala (`Release_Tribo_VD` + `Controle_Release_ID`, janela = mestre). **Não há rodízio global** por quantidade/semanas. Não apaga turnos futuros não vinculados.
-
-Hub fases A+B+C: ver `specs/features/controle-de-releases-hub/spec.md`.
+O Tech Manager **atribui Batman** a uma release ativa: grava `Batman_Email`/`Batman_Nome` e **espelha/atualiza** 1 turno. Ao atualizar a janela da mestre, deploys vinculados e o espelho acompanham. Hub: `specs/features/controle-de-releases-hub/spec.md`. Separação de abas: `specs/features/separar-abas-releases-batman/spec.md` (ADR 004).
 
 ## Capacidade
 
@@ -437,11 +438,12 @@ Ações de editar e cancelar só aparecem quando o usuário é o dono da ausênc
 
 | Evento | Quem dispara | `detail` | Quem escuta |
 | --- | --- | --- | --- |
-| `vdCore:permissionsLoaded` | `AppShell` | `{ email, canEdit, isManager, papel }` | `CalendarModule`, `AbsencesModule`, `RitualsModule`, `ReleasesBatmanModule` |
+| `vdCore:permissionsLoaded` | `AppShell` | `{ email, canEdit, isManager, papel }` | `CalendarModule`, `AbsencesModule`, `RitualsModule`, `ReleasesModule`, `BatmanModule` |
 | `vdCore:openDeployModal` | `CalendarModule` | Deploy a editar, ou nada para criar | `DeployModal` |
 | `vdCore:deployScheduled` | `DeployModal` e `CalendarModule` após gravar ou cancelar | Nenhum | `CalendarModule` recarrega a lista |
-| `vdCore:releaseControlsChanged` | `ReleasesBatmanModule` após gravar, cancelar ou import | Nenhum | `ReleasesBatmanModule` pode recarregar |
-| `vdCore:absenceChanged` | `AbsencesModule` após gravar, editar ou cancelar | Nenhum | `AbsencesModule` recarrega a lista |
+| `vdCore:releaseControlsChanged` | `ReleasesModule` após gravar, cancelar ou import | Nenhum | `BatmanModule`, `CapacityModule`, `ReleasesModule` |
+| `vdCore:batmanChanged` | `BatmanModule` após atribuir | Nenhum | `ReleasesModule`, `CapacityModule` |
+| `vdCore:absenceChanged` | `AbsencesModule` após gravar, editar ou cancelar | Nenhum | `AbsencesModule`, `ReleasesModule` (overlays), `CapacityModule` |
 | `vdCore:ritualsChanged` | `RitualsModule` após gravar, editar ou excluir | Nenhum | `RitualsModule` recarrega a lista |
 | `vdCore:themeChanged` | `HeaderModule` | `{ theme: "light" }` ou `{ theme: "dark" }` | `CapacityModule` |
 | `vdCore:loading` | Qualquer módulo | `{ message }` opcional | `VdLoading` / `AppShell.loading` |
@@ -451,9 +453,9 @@ Enquanto o backend responde, o shell mostra o **vd+ Pulse Overlay** (`LoadingOve
 
 ## Em aberto
 
-Itens detalhados em `specs/backlog/` (hoje sem item aberto). Feature priorizada ainda não implementada:
+Itens detalhados em `specs/backlog/`. Em especificação / implementação:
 
-- **Controle de Releases como hub** — fases A+B+C entregues (Batman na entidade + espelho; sem rodízio global). Spec: `specs/features/controle-de-releases-hub/spec.md`.
+Entregues recentemente: hub Controle de Releases (fases A+B+C); separar abas Releases e Batman (ADR 004).
 
 ## Documentação SDD
 

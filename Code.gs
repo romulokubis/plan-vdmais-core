@@ -221,6 +221,7 @@ function normalizeEscalaStatus(status) {
 }
 
 function expectedEscalaStatus(item, today) {
+  if (normalizeEscalaStatus(item && item.status) === 'cancelado') return 'Cancelado';
   var start = parseSheetDate(item.dataInicio);
   var end = parseSheetDate(item.dataFim);
   if (!start || !end) return '';
@@ -234,6 +235,7 @@ function syncEscalaStatus(sheet, schedules) {
   var updates = [];
 
   schedules.forEach(function(item) {
+    if (normalizeEscalaStatus(item.status) === 'cancelado') return;
     var expected = expectedEscalaStatus(item, today);
     if (!expected || !item.sheetRow) return;
     if (normalizeEscalaStatus(item.status) === normalizeEscalaStatus(expected)) return;
@@ -244,6 +246,32 @@ function syncEscalaStatus(sheet, schedules) {
   updates.forEach(function(update) {
     sheet.getRange(update[0], 7).setValue(update[1]);
   });
+}
+
+/**
+ * IDs de Controle_Releases com Status = Cancelado (para filtrar espelhos).
+ */
+function loadCancelledControleReleaseIdSet(ss) {
+  var set = {};
+  try {
+    var loaded = loadControleReleaseRows(ss);
+    (loaded.rows || []).forEach(function(row) {
+      if (String(row.status || '').trim().toLowerCase() === 'cancelado' && row.id) {
+        set[String(row.id).trim()] = true;
+      }
+    });
+  } catch (e) {
+    Logger.log('[Escala] Falha ao carregar CRs cancelados: ' + e.toString());
+  }
+  return set;
+}
+
+function isEscalaTurnExcluded(item, cancelledCrSet) {
+  if (!item) return true;
+  if (normalizeEscalaStatus(item.status) === 'cancelado') return true;
+  var cr = String(item.controleReleaseId || '').trim();
+  if (cr && cancelledCrSet && cancelledCrSet[cr]) return true;
+  return false;
 }
 
 var ESCALA_CORE_HEADERS = [
@@ -1460,6 +1488,20 @@ function getEscalaBatman() {
       Logger.log('[Escala] Backfill de release não aplicado: ' + backfillError.toString());
     }
 
+    var cancelledCr = loadCancelledControleReleaseIdSet(ss);
+    schedules.forEach(function(item) {
+      if (isEscalaTurnExcluded(item, cancelledCr) && normalizeEscalaStatus(item.status) !== 'cancelado') {
+        if (item.controleReleaseId && cancelledCr[String(item.controleReleaseId).trim()] && item.sheetRow) {
+          try {
+            sheet.getRange(item.sheetRow, 7).setValue('Cancelado');
+            item.status = 'Cancelado';
+          } catch (stErr) {
+            Logger.log('[Escala] Não foi possível marcar espelho cancelado: ' + stErr.toString());
+          }
+        }
+      }
+    });
+
     schedules.sort(function(a, b) {
       var startA = parseSheetDate(a.dataInicio);
       var startB = parseSheetDate(b.dataInicio);
@@ -1471,6 +1513,7 @@ function getEscalaBatman() {
 
     var today = startOfToday().getTime();
     schedules.forEach(function(item) {
+      if (isEscalaTurnExcluded(item, cancelledCr)) return;
       var start = parseSheetDate(item.dataInicio);
       var end = parseSheetDate(item.dataFim);
       if (!start || !end) return;
@@ -1600,9 +1643,14 @@ function regenerateBatmanSchedule(payload) {
   }
 }
 
+/** Nome canônico da API de atribuição (alias de regenerateBatmanSchedule). */
+function assignBatman(payload) {
+  return regenerateBatmanSchedule(payload);
+}
+
 
 var DEPLOYS_CORE_HEADERS = [
-  'ID_Release', 'Release_Tribo_VD', 'Data_inicio_release',
+  'ID_Deploy', 'Release_Tribo_VD', 'Data_inicio_release',
   'Data_fim_release', 'Release_Sistema', 'Data_Deploy',
   'Responsavel', 'Status', 'Observacao', 'Instancia'
 ];
@@ -1614,6 +1662,7 @@ var DEPLOYS_HUB_HEADERS = [
 
 /**
  * Garante Planejamento_Deploys com colunas hub no fim (não altera índices 1–10).
+ * Header canônico da 1ª coluna: ID_Deploy (migra de ID_Release legado).
  */
 function ensureDeploysSheet(ss) {
   var sheet = ss.getSheetByName('Planejamento_Deploys');
@@ -1623,7 +1672,8 @@ function ensureDeploysSheet(ss) {
     return {
       sheet: sheet,
       controleReleaseIdCol: 11,
-      coresponsavelCol: 12
+      coresponsavelCol: 12,
+      idDeployCol: 1
     };
   }
 
@@ -1641,6 +1691,14 @@ function ensureDeploysSheet(ss) {
     if (key) map[key] = idx + 1;
   });
 
+  // Dual: ID_Release legado → renomeia header para ID_Deploy (valores REL-xxx intactos).
+  if (map[normalizeHeaderKey('ID_Release')] && !map[normalizeHeaderKey('ID_Deploy')]) {
+    var legacyIdCol = map[normalizeHeaderKey('ID_Release')];
+    sheet.getRange(1, legacyIdCol).setValue('ID_Deploy');
+    map[normalizeHeaderKey('ID_Deploy')] = legacyIdCol;
+    delete map[normalizeHeaderKey('ID_Release')];
+  }
+
   var nextCol = lastCol + 1;
   DEPLOYS_HUB_HEADERS.forEach(function(name) {
     var key = normalizeHeaderKey(name);
@@ -1653,7 +1711,8 @@ function ensureDeploysSheet(ss) {
   return {
     sheet: sheet,
     controleReleaseIdCol: map[normalizeHeaderKey('Controle_Release_ID')] || 11,
-    coresponsavelCol: map[normalizeHeaderKey('Coresponsavel')] || 12
+    coresponsavelCol: map[normalizeHeaderKey('Coresponsavel')] || 12,
+    idDeployCol: map[normalizeHeaderKey('ID_Deploy')] || map[normalizeHeaderKey('ID_Release')] || 1
   };
 }
 
@@ -2450,12 +2509,18 @@ function getCapacity(payload) {
       });
     });
 
+    var cancelledCr = loadCancelledControleReleaseIdSet(ss);
+    var escalaColMap = ensureEscalaSheet(ss);
+    var crColIdx = escalaColMap.controleReleaseIdCol - 1;
     var shifts = [];
     sheetRows(ss, 'Escala_Sustentacao').forEach(function(row) {
       var from = parseSheetDate(row[3]);
       var to = parseSheetDate(row[4]);
       var email = String(row[1] || '').trim().toLowerCase();
       if (!email || !from || !to) return;
+      var status = String(row[6] || '').trim();
+      var crId = String(row[crColIdx] || '').trim();
+      if (isEscalaTurnExcluded({ status: status, controleReleaseId: crId }, cancelledCr)) return;
       shifts.push({ email: email, start: from.getTime(), end: to.getTime() });
     });
 
@@ -3674,8 +3739,55 @@ function writeReleaseBatmanColumns(loaded, releaseRow, email, nome) {
 }
 
 /**
+ * Invalida espelhos na escala para um Controle_Release_ID (Status = Cancelado).
+ * Marca todos os turnos vinculados; preferência operacional: no máx. 1 ativo por CR.
+ */
+function clearBatmanMirrorInEscala(ss, controleReleaseId) {
+  var cr = String(controleReleaseId || '').trim();
+  if (!cr) return { ok: true, action: 'noop', count: 0 };
+  var colMap = ensureEscalaSheet(ss);
+  var sheet = colMap.sheet;
+  var turns = loadEscalaTurnsForOverlay(ss);
+  var count = 0;
+  turns.forEach(function(t) {
+    if (String(t.controleReleaseId || '').trim() !== cr) return;
+    if (!t.sheetRow) return;
+    sheet.getRange(t.sheetRow, 7).setValue('Cancelado');
+    count += 1;
+  });
+  return { ok: true, action: count ? 'cancelled' : 'noop', count: count };
+}
+
+/**
+ * Propaga nome/janela da mestre para deploys com o mesmo Controle_Release_ID.
+ */
+function propagateMasterWindowToDeploys(ss, master) {
+  if (!master || !master.id) return { ok: true, count: 0 };
+  var colMap = ensureDeploysSheet(ss);
+  var sheet = colMap.sheet;
+  var data = sheet.getDataRange().getDisplayValues();
+  if (!data || data.length <= 1) return { ok: true, count: 0 };
+  var crIdx = colMap.controleReleaseIdCol - 1;
+  var count = 0;
+  var startStr = master.dataInicio || '';
+  var endStr = master.dataFim || '';
+  var name = master.releaseTribo || '';
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (!row) continue;
+    if (String(row[crIdx] || '').trim() !== String(master.id).trim()) continue;
+    sheet.getRange(i + 1, 2).setValue(name);
+    sheet.getRange(i + 1, 3).setValue(startStr);
+    sheet.getRange(i + 1, 4).setValue(endStr);
+    count += 1;
+  }
+  return { ok: true, count: count };
+}
+
+/**
  * Espelha Batman da release em Escala_Sustentacao (1 turno vinculado ao CR).
  * Atualiza o primeiro turno com Controle_Release_ID = release.id; senão cria.
+ * Se houver vários vinculados, cancela órfãos extras após atualizar o primeiro.
  */
 function syncBatmanMirrorToEscala(ss, release) {
   var email = String(release.batmanEmail || '').trim().toLowerCase();
@@ -3692,14 +3804,19 @@ function syncBatmanMirrorToEscala(ss, release) {
   var sheet = colMap.sheet;
   var turns = loadEscalaTurnsForOverlay(ss);
   var linked = null;
+  var extras = [];
   turns.forEach(function(t) {
-    if (String(t.controleReleaseId || '').trim() === String(release.id).trim()) {
-      if (!linked) linked = t;
-    }
+    if (String(t.controleReleaseId || '').trim() !== String(release.id).trim()) return;
+    if (!linked) linked = t;
+    else extras.push(t);
   });
 
   var startStr = formatSheetDate(start);
   var endStr = formatSheetDate(end);
+
+  extras.forEach(function(t) {
+    if (t.sheetRow) sheet.getRange(t.sheetRow, 7).setValue('Cancelado');
+  });
 
   if (linked && linked.sheetRow) {
     sheet.getRange(linked.sheetRow, 2).setValue(email);
@@ -3707,6 +3824,7 @@ function syncBatmanMirrorToEscala(ss, release) {
     sheet.getRange(linked.sheetRow, 4).setValue(startStr);
     sheet.getRange(linked.sheetRow, 5).setValue(endStr);
     sheet.getRange(linked.sheetRow, 6).setValue(String(weeks));
+    sheet.getRange(linked.sheetRow, 7).setValue('');
     sheet.getRange(linked.sheetRow, colMap.releaseTriboCol).setValue(release.releaseTribo || '');
     sheet.getRange(linked.sheetRow, colMap.controleReleaseIdCol).setValue(release.id);
     return { ok: true, action: 'updated', escalaId: linked.id || '' };
@@ -4259,6 +4377,13 @@ function updateReleaseControl(payload) {
     rowValues[colMap.batmanNomeCol - 1] = batmanNome;
     loaded.sheet.getRange(found.sheetRow, 1, 1, maxCol).setValues([rowValues]);
 
+    propagateMasterWindowToDeploys(ss, {
+      id: found.id,
+      releaseTribo: check.nome,
+      dataInicio: formatSheetDate(check.start),
+      dataFim: formatSheetDate(check.end)
+    });
+
     if (batmanEmail) {
       var mirror = syncBatmanMirrorToEscala(ss, {
         id: found.id,
@@ -4271,6 +4396,8 @@ function updateReleaseControl(payload) {
       if (!mirror.ok) {
         return JSON.stringify({ success: false, message: mirror.message || 'Release atualizada, mas falhou o espelho na escala.' });
       }
+    } else {
+      clearBatmanMirrorInEscala(ss, found.id);
     }
 
     return JSON.stringify({ success: true, message: 'Release ' + found.id + ' atualizada.' });
@@ -4300,6 +4427,7 @@ function cancelReleaseControl(id) {
 
     loaded.sheet.getRange(found.sheetRow, 7).setValue('Cancelado');
     loaded.sheet.getRange(found.sheetRow, 9).setValue(nowSheetDateTime());
+    clearBatmanMirrorInEscala(ss, found.id);
     return JSON.stringify({ success: true, message: 'Release ' + id + ' cancelada.' });
   } catch (e) {
     return JSON.stringify({ success: false, message: 'Erro ao cancelar: ' + e.toString() });

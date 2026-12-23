@@ -682,6 +682,10 @@ window.CapacityModule = (function() {
         state.hasResult = false;
         loadReleaseOptions();
       });
+      window.addEventListener('vdCore:batmanChanged', function() {
+        state.hasResult = false;
+        loadReleaseOptions();
+      });
     },
     show: function() {
       if (!document.getElementById('capacity-inicio').value) applyCurrentMonth();

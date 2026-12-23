@@ -1,77 +1,87 @@
+<style>
+.bm-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  border-radius: 9999px; font-size: 10px; font-weight: 700; padding: 2px 8px; line-height: 1.2;
+}
+.bm-chip-batman { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+.dark .bm-chip-batman { background: rgba(120, 53, 15, 0.35); color: #fde68a; border-color: #b45309; }
+</style>
+
 <div id="BatmanModuleContainer" class="flex flex-col gap-6 w-full">
 
-  <!-- Hero: Batman da Vez -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-lg font-bold text-slate-900 dark:text-white">Batman</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Plantão da vez e cronograma por release.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="bmBtnGenerate" type="button" onclick="BatmanModule.openGenerate()" class="hidden bg-[#008775] hover:bg-[#006e5f] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer">Atribuir Batman</button>
+    </div>
+  </div>
+
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm">
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
       <div class="flex items-center gap-2">
         <span class="text-xl">🦇</span>
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Batman da Vez (Sustentação Ativa)</h2>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="btnGenerateBatman" type="button" onclick="BatmanModule.openGenerate()" class="hidden bg-[#008775] hover:bg-[#006e5f] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition-all cursor-pointer">Gerar turnos</button>
-        <span id="batmanActiveBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Em Turno Ativo
-        </span>
-      </div>
+      <span id="bmActiveBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Em Turno Ativo
+      </span>
     </div>
-
-    <div id="activeBatmanCard" class="py-2">
-      <p class="text-xs text-slate-400 py-4">Carregando escala de sustentação...</p>
+    <div id="bmActiveCard" class="py-2">
+      <p class="text-xs text-slate-400 py-4">Carregando…</p>
     </div>
   </div>
 
-  <!-- Cronograma por release -->
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm">
     <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
       <div>
         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Cronograma por release</h3>
-        <p class="text-xs text-slate-500 mt-1">Turnos alinhados à vigência da release de negócio — sem lista infinita.</p>
+        <p class="text-xs text-slate-500 mt-1">Turnos da escala vinculados à vigência da release.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
         <div class="inline-flex rounded-full border border-slate-200 dark:border-slate-600 p-0.5 bg-slate-50 dark:bg-slate-900/40">
-          <button type="button" data-batman-filter="ativos" onclick="BatmanModule.setFilter('ativos')" class="batman-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer">Ativos e próximos</button>
-          <button type="button" data-batman-filter="programado" onclick="BatmanModule.setFilter('programado')" class="batman-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer">Programado</button>
-          <button type="button" data-batman-filter="concluido" onclick="BatmanModule.setFilter('concluido')" class="batman-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer">Histórico</button>
-          <button type="button" data-batman-filter="todos" onclick="BatmanModule.setFilter('todos')" class="batman-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer">Todos</button>
+          <button type="button" data-bm-filter="ativos" onclick="BatmanModule.setFilter('ativos')" class="bm-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Ativos e próximos</button>
+          <button type="button" data-bm-filter="programado" onclick="BatmanModule.setFilter('programado')" class="bm-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Programado</button>
+          <button type="button" data-bm-filter="concluido" onclick="BatmanModule.setFilter('concluido')" class="bm-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Histórico</button>
+          <button type="button" data-bm-filter="todos" onclick="BatmanModule.setFilter('todos')" class="bm-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Todos</button>
         </div>
-        <input id="batmanSearch" type="search" placeholder="Buscar dev ou release" oninput="BatmanModule.setSearch(this.value)" class="w-full sm:w-52 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+        <input id="bmSearch" type="search" placeholder="Buscar dev ou release" oninput="BatmanModule.setSearch(this.value)" class="w-full sm:w-52 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
       </div>
     </div>
-
-    <div id="batmanScheduleRoot" class="space-y-6">
-      <p class="text-xs text-slate-400 py-4">Carregando cronograma...</p>
+    <div id="bmScheduleRoot" class="space-y-6">
+      <p class="text-xs text-slate-400 py-4">Carregando cronograma…</p>
     </div>
   </div>
-
 </div>
 
-<div id="batmanGenerateBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+<div id="bmGenerateBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md shadow-2xl overflow-hidden">
     <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">Gerar turnos de sustentação</h3>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">Atribuir Batman</h3>
       <button type="button" onclick="BatmanModule.closeGenerate()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
     </div>
-    <form id="batmanGenerateForm" onsubmit="BatmanModule.handleGenerate(event)" class="p-6 space-y-4">
-      <p class="text-xs text-slate-500">Só acrescenta turnos. O início efetivo é o maior entre a data pedida e o dia seguinte ao último turno existente. Use a duração da <strong>janela da release</strong> (não um padrão fixo de 2 semanas).</p>
+    <form id="bmGenerateForm" onsubmit="BatmanModule.handleGenerate(event)" class="p-6 space-y-4">
+      <p class="text-xs text-slate-500">Grava o Batman na release mestre e espelha um turno na escala com a janela exata. Sem rodízio global.</p>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Data início *</label>
-        <input type="date" id="batmanGenInicio" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release mestre *</label>
+        <select id="bmGenRelease" required onchange="BatmanModule.onReleaseSelect()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+          <option value="">Selecione a release…</option>
+        </select>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Qtd. turnos *</label>
-          <input type="number" id="batmanGenQtd" required min="1" max="52" value="4" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semanas / turno *</label>
-          <input type="number" id="batmanGenSemanas" required min="1" value="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batman *</label>
+        <select id="bmGenBatman" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+          <option value="">Carregando squad…</option>
+        </select>
       </div>
-      <div id="batmanGenFeedback" class="hidden text-xs py-2 px-3 rounded-lg"></div>
+      <p id="bmGenWindowHint" class="text-[11px] text-slate-400 font-mono">Janela: —</p>
+      <div id="bmGenFeedback" class="hidden text-xs py-2 px-3 rounded-lg"></div>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" onclick="BatmanModule.closeGenerate()" class="px-4 py-2 text-xs font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">Cancelar</button>
-        <button type="submit" id="batmanGenSubmit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Gerar</button>
+        <button type="submit" id="bmGenSubmit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Atribuir</button>
       </div>
     </form>
   </div>
@@ -80,15 +90,35 @@
 <script>
 window.BatmanModule = (function() {
   var UPCOMING_LIMIT = 6;
+  var MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var BAR_COLORS = ['#008775', '#0d9488', '#0891b2', '#6366f1'];
+  var now0 = new Date();
 
   var state = {
     activeDev: null,
     schedules: [],
+    releases: [],
+    turnosEscala: [],
+    feriadosMes: [],
+    year: now0.getFullYear(),
+    month: now0.getMonth(),
+    canEdit: false,
     isManager: false,
     filter: 'ativos',
     search: '',
-    historyOpen: {}
+    historyOpen: {},
+    importPreview: null,
+    pendingLoads: 0,
+    squadMembers: []
   };
+
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
 
   function parseDate(str) {
     if (!str) return null;
@@ -96,46 +126,77 @@ window.BatmanModule = (function() {
     var iso = str.indexOf('-') !== -1;
     var parts = iso ? str.split('-') : str.split('/');
     if (parts.length !== 3) return null;
-
-    var year;
-    var month;
-    var day;
+    var year, month, day;
     if (iso && parts[0].length === 4) {
-      year = parseInt(parts[0], 10);
-      month = parseInt(parts[1], 10) - 1;
-      day = parseInt(parts[2], 10);
+      year = parseInt(parts[0], 10); month = parseInt(parts[1], 10) - 1; day = parseInt(parts[2], 10);
     } else {
-      day = parseInt(parts[0], 10);
-      month = parseInt(parts[1], 10) - 1;
-      year = parseInt(parts[2], 10);
+      day = parseInt(parts[0], 10); month = parseInt(parts[1], 10) - 1; year = parseInt(parts[2], 10);
     }
-
     if (isNaN(year) || isNaN(month) || isNaN(day)) return null;
     return new Date(year, month, day);
   }
 
   function startOfToday() {
-    var now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
   }
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function sameDay(a, b) {
+    return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function inRange(day, start, end) {
+    return day.getTime() >= start.getTime() && day.getTime() <= end.getTime();
+  }
+
+  function isWeekend(day) {
+    var d = day.getDay();
+    return d === 0 || d === 6;
+  }
+
+  function holKey(day) {
+    return day.getFullYear() + '-' + pad(day.getMonth() + 1) + '-' + pad(day.getDate());
+  }
+
+  function toIsoInput(br) {
+    var d = parseDate(br);
+    if (!d) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function fromIsoInput(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return p[2] + '/' + p[1] + '/' + p[0];
   }
 
   function statusKey(status) {
     return String(status || '').trim().toLowerCase();
   }
 
+  function holidayMap() {
+    var map = {};
+    (state.feriadosMes || []).forEach(function(h) {
+      var d = parseDate(h.data);
+      if (d) map[holKey(d)] = h;
+    });
+    return map;
+  }
+
+  function isCountable(day, hmap) {
+    return !isWeekend(day) && !hmap[holKey(day)];
+  }
+
+  function yearMonthKey() {
+    return state.year + '-' + pad(state.month + 1);
+  }
+
   function pickActiveDev(schedules) {
     var today = startOfToday().getTime();
     var found = null;
-    schedules.forEach(function(item) {
+    (schedules || []).forEach(function(item) {
+      if (statusKey(item.status) === 'cancelado') return;
       var start = parseDate(item.dataInicio);
       var end = parseDate(item.dataFim);
       if (!start || !end) return;
@@ -147,29 +208,34 @@ window.BatmanModule = (function() {
   function daysRemaining(item) {
     var end = parseDate(item && item.dataFim);
     if (!end) return null;
-    var today = startOfToday().getTime();
-    var diff = Math.floor((end.getTime() - today) / 86400000);
-    return diff;
+    return Math.floor((end.getTime() - startOfToday().getTime()) / 86400000);
   }
 
   function quarterKey(item) {
     var start = parseDate(item.dataInicio) || parseDate(item.dataFim);
     if (!start) return 'Sem data';
-    var q = Math.floor(start.getMonth() / 3) + 1;
-    return start.getFullYear() + '-Q' + q;
-  }
-
-  function syncActiveBadge() {
-    var badge = document.getElementById('batmanActiveBadge');
-    if (!badge) return;
-    badge.classList.toggle('hidden', !state.activeDev);
+    return start.getFullYear() + '-Q' + (Math.floor(start.getMonth() / 3) + 1);
   }
 
   function getInitials(name) {
     if (!name) return '??';
-    var parts = name.trim().split(/\s+/);
+    var parts = String(name).trim().split(/\s+/);
     if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function firstName(full) {
+    return String(full || '').split(/\s+/)[0] || full;
+  }
+
+  function releaseChip(item) {
+    var label = item && item.releaseTribo ? item.releaseTribo : '';
+    if (!label) {
+      return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400">Sem release vinculada</span>';
+    }
+    var title = item.controleReleaseId ? (' title="' + escapeHtml(item.controleReleaseId) + '"') : '';
+    return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800"' + title + '>' +
+      escapeHtml(label) + '</span>';
   }
 
   function getStatusBadge(status) {
@@ -183,24 +249,354 @@ window.BatmanModule = (function() {
     return '<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400">Concluído</span>';
   }
 
-  function releaseChip(item) {
-    var label = item.releaseTribo || '';
-    if (!label) {
-      return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400">Sem release vinculada</span>';
+  function loadingStart(msg) {
+    if (window.AppShell && window.AppShell.loading) window.AppShell.loading.start(msg);
+    else if (window.VdLoading) window.VdLoading.start(msg);
+  }
+
+  function loadingDone() {
+    if (window.AppShell && window.AppShell.loading) window.AppShell.loading.done();
+    else if (window.VdLoading) window.VdLoading.done();
+  }
+
+  function applyPermissionsUI() {
+    var gen = document.getElementById('bmBtnGenerate');
+    if (gen) gen.classList.toggle('hidden', !state.isManager);
+  }
+
+  function syncPermissions() {
+    if (window.AppShell) {
+      if (typeof window.AppShell.isManager === 'function') state.isManager = window.AppShell.isManager();
+      if (typeof window.AppShell.canEdit === 'function') state.canEdit = window.AppShell.canEdit();
     }
-    var title = item.controleReleaseId ? (' title="' + escapeHtml(item.controleReleaseId) + '"') : '';
-    return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800"' + title + '>' +
-      escapeHtml(label) +
-      '</span>';
+    applyPermissionsUI();
+  }
+
+  /** Batman do dia — preferência entidade (fase C); fallback escala (legado). */
+  function batmanOnDay(day) {
+    var fromEntity = null;
+    (state.releases || []).forEach(function(r) {
+      if (!r.batmanEmail) return;
+      var s = parseDate(r.dataInicio);
+      var e = parseDate(r.dataFim);
+      if (s && e && inRange(day, s, e)) {
+        if (!fromEntity) {
+          fromEntity = {
+            email: r.batmanEmail,
+            nome: r.batmanNome || r.batmanEmail,
+            controleReleaseId: r.id,
+            source: 'entidade'
+          };
+        }
+      }
+    });
+    if (fromEntity) return fromEntity;
+
+    var turns = state.turnosEscala || [];
+    var covering = [];
+    turns.forEach(function(t) {
+      var s = parseDate(t.dataInicio);
+      var e = parseDate(t.dataFim);
+      if (s && e && inRange(day, s, e)) covering.push(t);
+    });
+    if (!covering.length) return null;
+
+    var releaseIds = {};
+    (state.releases || []).forEach(function(r) {
+      var s = parseDate(r.dataInicio);
+      var e = parseDate(r.dataFim);
+      if (s && e && inRange(day, s, e) && r.id) releaseIds[r.id] = true;
+    });
+
+    var linked = [];
+    covering.forEach(function(t) {
+      if (t.controleReleaseId && releaseIds[t.controleReleaseId]) linked.push(t);
+    });
+    var pool = linked.length ? linked : covering;
+    pool.sort(function(a, b) {
+      var sa = parseDate(a.dataInicio);
+      var sb = parseDate(b.dataInicio);
+      return (sa ? sa.getTime() : 0) - (sb ? sb.getTime() : 0);
+    });
+    var pick = pool[0];
+    if (pick) pick.source = 'escala';
+    return pick;
+  }
+
+  function dayHasRelease(day, monthReleases) {
+    for (var i = 0; i < monthReleases.length; i++) {
+      var start = parseDate(monthReleases[i].dataInicio);
+      var end = parseDate(monthReleases[i].dataFim);
+      if (start && end && inRange(day, start, end)) return true;
+    }
+    return false;
+  }
+
+  function releaseTouchesViewMonth(r) {
+    var start = parseDate(r.dataInicio);
+    var end = parseDate(r.dataFim);
+    if (!start || !end) return false;
+    var monthStart = new Date(state.year, state.month, 1);
+    var monthEnd = new Date(state.year, state.month + 1, 0);
+    return start.getTime() <= monthEnd.getTime() && monthStart.getTime() <= end.getTime();
+  }
+
+  function isSegStart(day, start, end, hmap) {
+    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    var prev = new Date(day); prev.setDate(prev.getDate() - 1);
+    if (sameDay(day, start)) return true;
+    if (isWeekend(prev) || hmap[holKey(prev)] || !inRange(prev, start, end)) return true;
+    return false;
+  }
+
+  function isSegEnd(day, start, end, hmap) {
+    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    var next = new Date(day); next.setDate(next.getDate() + 1);
+    if (sameDay(day, end)) return true;
+    if (isWeekend(next) || hmap[holKey(next)] || !inRange(next, start, end)) return true;
+    return false;
+  }
+
+  function isBarLabelDay(day, start, end, hmap) {
+    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    var cur = new Date(Math.max(start.getTime(), new Date(day.getFullYear(), day.getMonth(), 1).getTime()));
+    var monthEnd = new Date(day.getFullYear(), day.getMonth() + 1, 0);
+    var limit = end < monthEnd ? end : monthEnd;
+    while (cur <= limit) {
+      if (isCountable(cur, hmap) && inRange(cur, start, end)) return sameDay(day, cur);
+      cur.setDate(cur.getDate() + 1);
+    }
+    return false;
+  }
+
+  function batmanDayChip(name, title) {
+    return '<span class="rb-chip rb-chip-batman" title="' + escapeHtml(title || name) + '">🦇 <span class="truncate">' +
+      escapeHtml(firstName(name)) + '</span></span>';
+  }
+
+  function renderActiveDev() {
+    var container = document.getElementById('bmActiveCard');
+    var badge = document.getElementById('bmActiveBadge');
+    if (badge) badge.classList.toggle('hidden', !state.activeDev);
+    if (!container) return;
+    if (!state.activeDev) {
+      container.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 text-slate-500 text-sm">Nenhum turno da escala cobre a data de hoje.</div>';
+      return;
+    }
+    var dev = state.activeDev;
+    var remaining = daysRemaining(dev);
+    var remainingLabel = remaining == null ? '' :
+      (remaining < 0 ? 'Encerrado' : (remaining === 0 ? 'Último dia' : remaining + ' dia(s) restantes'));
+    var obsHtml = dev.observacao
+      ? '<span class="inline-block mt-1 text-[11px] text-slate-400">' + escapeHtml(dev.observacao) + '</span>' : '';
+    container.innerHTML =
+      '<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-700/60">' +
+        '<div class="flex items-center gap-4">' +
+          '<div class="w-14 h-14 rounded-2xl bg-[#008775] text-white font-bold text-lg flex items-center justify-center shadow-md select-none shrink-0">' + escapeHtml(getInitials(dev.nome)) + '</div>' +
+          '<div>' +
+            '<div class="flex flex-wrap items-center gap-2 mb-1">' +
+              '<h3 class="text-base font-bold text-slate-900 dark:text-white">' + escapeHtml(dev.nome) + '</h3>' +
+              releaseChip(dev) +
+            '</div>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400 font-mono">' + escapeHtml(dev.email) + '</p>' + obsHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="flex flex-col sm:items-end gap-1 border-t sm:border-t-0 pt-3 sm:pt-0 w-full sm:w-auto border-slate-200 dark:border-slate-700">' +
+          '<span class="text-xs text-slate-400 font-medium">Período da Escala</span>' +
+          '<span class="text-sm font-bold text-slate-800 dark:text-slate-200 font-mono bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">' +
+            escapeHtml(dev.dataInicio) + ' → ' + escapeHtml(dev.dataFim) +
+          '</span>' +
+          '<span class="text-[11px] text-slate-400">Duração: ' + escapeHtml(dev.duracaoSemanas || '—') + ' semana(s)' +
+            (remainingLabel ? ' · ' + remainingLabel : '') + '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderCalendar() {
+    var label = document.getElementById('rbMonthLabel');
+    if (label) label.textContent = MONTHS[state.month] + ' de ' + state.year;
+    var grid = document.getElementById('rbCalendarGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    var hmap = holidayMap();
+    var monthReleases = state.releases.filter(releaseTouchesViewMonth);
+    var first = new Date(state.year, state.month, 1);
+    var startPad = first.getDay();
+    var dim = new Date(state.year, state.month + 1, 0).getDate();
+    var today = startOfToday();
+    var cells = [];
+    var i, d;
+    for (i = 0; i < startPad; i++) cells.push(null);
+    for (d = 1; d <= dim; d++) cells.push(new Date(state.year, state.month, d));
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    cells.forEach(function(day) {
+      var cell = document.createElement('div');
+      cell.className = 'rb-cal-day bg-white dark:bg-slate-800 p-2 flex flex-col gap-1';
+      if (!day) {
+        cell.className += ' bg-slate-50/80 dark:bg-slate-900/40';
+        grid.appendChild(cell);
+        return;
+      }
+      var weekend = isWeekend(day);
+      var hol = hmap[holKey(day)];
+      if (weekend) cell.classList.add('is-weekend', 'bg-slate-100/90', 'dark:bg-slate-900/50');
+      if (hol) cell.classList.add('is-holiday');
+
+      var num = document.createElement('div');
+      num.className = 'text-[11px] font-bold w-7 h-7 flex items-center justify-center rounded-full shrink-0 ' +
+        (sameDay(day, today) ? 'bg-[#008775] text-white shadow-sm' : weekend ? 'text-slate-400' : hol ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300');
+      num.textContent = String(day.getDate());
+      cell.appendChild(num);
+
+      if (hol) {
+        var hChip = document.createElement('span');
+        hChip.className = 'rb-chip rb-chip-holiday';
+        hChip.title = hol.nome;
+        hChip.textContent = hol.curto || hol.nome;
+        cell.appendChild(hChip);
+      }
+
+      var trackEl = document.createElement('div');
+      trackEl.className = 'rb-bar-track';
+      var track = 0;
+      if (isCountable(day, hmap)) {
+        monthReleases.forEach(function(r, idx) {
+          var start = parseDate(r.dataInicio);
+          var end = parseDate(r.dataFim);
+          if (!start || !end || !inRange(day, start, end)) return;
+          if (track >= 2) return;
+          var bar = document.createElement('div');
+          bar.className = 'rb-bar';
+          bar.style.top = (track * 1.2) + 'rem';
+          bar.style.background = BAR_COLORS[idx % BAR_COLORS.length];
+          if (isSegStart(day, start, end, hmap)) bar.classList.add('is-start');
+          if (isSegEnd(day, start, end, hmap)) bar.classList.add('is-end');
+          if (!bar.classList.contains('is-start') && !bar.classList.contains('is-end')) bar.classList.add('is-mid');
+          if (isBarLabelDay(day, start, end, hmap)) {
+            bar.textContent = String(r.releaseTribo || '').replace(/^Release\s+/i, 'R');
+          }
+          trackEl.appendChild(bar);
+          track++;
+        });
+      }
+      cell.appendChild(trackEl);
+
+      var markers = document.createElement('div');
+      markers.className = 'mt-auto flex flex-col gap-0.5 pt-0.5 min-h-[1.4rem]';
+      if (isCountable(day, hmap) && dayHasRelease(day, monthReleases)) {
+        var onDuty = batmanOnDay(day);
+        if (onDuty) {
+          markers.insertAdjacentHTML('beforeend', batmanDayChip(onDuty.nome || onDuty.email, 'Batman no dia: ' + (onDuty.nome || onDuty.email)));
+        }
+      }
+      cell.appendChild(markers);
+      grid.appendChild(cell);
+    });
+  }
+
+  function formatImpactDays(hours, jornada) {
+    var j = Number(jornada) > 0 ? Number(jornada) : 7.5;
+    return (Number(hours || 0) / j).toLocaleString('pt-BR', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }) + ' dias';
+  }
+
+  function renderReleaseOverlays(r) {
+    var hols = (r.feriadosNaJanela || []).map(function(h) {
+      return '<span class="rb-chip rb-chip-holiday" title="' + escapeHtml(h.nome || '') + '">' +
+        escapeHtml(h.data) + ' · ' + escapeHtml(h.curto || h.nome || 'Feriado') + '</span>';
+    }).join('');
+    var abs = (r.ausenciasNaJanela || []).map(function(a) {
+      var who = a.nome || a.email || 'Ausência';
+      var tip = (a.tipo ? a.tipo + ' · ' : '') + escapeHtml(a.dataInicio) + ' → ' + escapeHtml(a.dataFim);
+      return '<span class="rb-chip rb-chip-absence" title="' + tip + '">' + escapeHtml(who) +
+        (a.tipo ? ' · ' + escapeHtml(a.tipo) : '') + '</span>';
+    }).join('');
+    var parts = [];
+    if (hols) {
+      parts.push('<p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-2 mb-1">Feriados / pontes na janela</p>' +
+        '<div class="flex flex-wrap gap-1">' + hols + '</div>');
+    }
+    if (abs) {
+      parts.push('<p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-2 mb-1">Ausências na janela</p>' +
+        '<div class="flex flex-wrap gap-1">' + abs + '</div>');
+    }
+    if (!hols && !(r.ausenciasNaJanela || []).length) {
+      parts.push('<p class="text-[10px] text-slate-400 mt-2">Sem feriados P1 nem ausências intersectando a janela.</p>');
+    }
+    var impact = r.impacto;
+    if (impact && !impact.erro) {
+      var d = impact.descontos || {};
+      parts.push(
+        '<div class="rb-impact" title="Capacidade efetiva na janela da release mestre">' +
+          '<div class="rb-impact-metric">Efetivos<strong style="color:#008775">' + escapeHtml(formatImpactDays(impact.total, impact.jornada)) + '</strong></div>' +
+          '<div class="rb-impact-metric">Redução<strong>' + escapeHtml(String(impact.reducaoPct != null ? impact.reducaoPct : '—')) + '%</strong></div>' +
+          '<div class="rb-impact-metric">− Ausências<strong>' + escapeHtml(formatImpactDays(d.ausencias, impact.jornada)) + '</strong></div>' +
+        '</div>'
+      );
+    } else if (impact && impact.erro) {
+      parts.push('<p class="text-[10px] text-amber-700 dark:text-amber-300 mt-2">Impacto: ' + escapeHtml(impact.erro) + '</p>');
+    }
+    return parts.join('');
+  }
+
+  function renderReleasesList() {
+    var items = state.releases.filter(releaseTouchesViewMonth);
+    var count = document.getElementById('rbListCount');
+    if (count) count.textContent = String(items.length);
+    var box = document.getElementById('rbReleasesList');
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-5 text-center text-xs text-slate-400">Nenhuma release cruza este mês.</div>';
+      return;
+    }
+    box.innerHTML = items.map(function(r, idx) {
+      var color = BAR_COLORS[idx % BAR_COLORS.length];
+      var batObj = (r.batmans && r.batmans[0]) ? r.batmans[0] : null;
+      var bat = batObj ? (batObj.nome || batObj.email) : '';
+      var batSource = batObj && batObj.source === 'entidade' ? 'entidade' : (bat ? 'escala (legado)' : '');
+      var batHtml = bat
+        ? '<span class="rb-chip rb-chip-batman" title="Batman da release · ' + escapeHtml(batSource) + '">🦇 ' + escapeHtml(bat) + '</span>'
+        : '<span class="text-[10px] text-slate-400">Sem Batman vinculado</span>';
+      var holidayCount = (r.feriadosNaJanela || []).length;
+      var absenceCount = (r.ausenciasNaJanela || []).length;
+      var actions = state.canEdit
+        ? '<div class="flex gap-2 shrink-0">' +
+            '<button type="button" onclick="BatmanModule.openForm(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Editar</button>' +
+            '<button type="button" onclick="BatmanModule.cancelRelease(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-rose-200 text-rose-600 cursor-pointer">Cancelar</button>' +
+          '</div>'
+        : '';
+      return (
+        '<div class="rounded-xl border border-slate-200/80 dark:border-slate-700 p-4">' +
+          '<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">' +
+            '<div class="flex items-start gap-3 min-w-0">' +
+              '<span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + '"></span>' +
+              '<div class="min-w-0">' +
+                '<div class="flex flex-wrap items-center gap-2 mb-1">' +
+                  '<h4 class="text-sm font-bold text-slate-900 dark:text-white">' + escapeHtml(r.releaseTribo) + '</h4>' +
+                  '<span class="text-[10px] font-mono text-slate-400">' + escapeHtml(r.id) + '</span>' +
+                '</div>' +
+                '<p class="text-xs text-slate-500 font-mono">' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) +
+                  ' · <span class="font-semibold text-[#008775]">' + (r.diasUteis || 0) + ' dias úteis</span>' +
+                  (holidayCount ? ' · <span class="text-rose-600 font-semibold">' + holidayCount + ' feriado(s)</span>' : '') +
+                  (absenceCount ? ' · <span class="text-sky-700 dark:text-sky-300 font-semibold">' + absenceCount + ' ausência(s)</span>' : '') +
+                '</p>' +
+                '<div class="mt-2">' + batHtml + '</div>' +
+                renderReleaseOverlays(r) +
+              '</div>' +
+            '</div>' + actions +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
   }
 
   function matchesSearch(item) {
     var q = String(state.search || '').trim().toLowerCase();
     if (!q) return true;
-    var hay = [item.nome, item.email, item.releaseTribo, item.controleReleaseId, item.id, item.observacao]
-      .join(' ')
-      .toLowerCase();
-    return hay.indexOf(q) !== -1;
+    return [item.nome, item.email, item.releaseTribo, item.controleReleaseId, item.id, item.observacao].join(' ').toLowerCase().indexOf(q) !== -1;
   }
 
   function matchesFilter(item) {
@@ -212,62 +608,12 @@ window.BatmanModule = (function() {
   }
 
   function syncFilterButtons() {
-    var buttons = document.querySelectorAll('.batman-filter-btn');
+    var buttons = document.querySelectorAll('.bm-filter-btn');
     buttons.forEach(function(btn) {
-      var active = btn.getAttribute('data-batman-filter') === state.filter;
-      btn.className = 'batman-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ' +
-        (active
-          ? 'bg-[#008775] text-white shadow-sm'
-          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800');
+      var active = btn.getAttribute('data-bm-filter') === state.filter;
+      btn.className = 'bm-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer ' +
+        (active ? 'bg-[#008775] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800');
     });
-  }
-
-  function renderActiveDev() {
-    var container = document.getElementById('activeBatmanCard');
-    if (!container) return;
-
-    syncActiveBadge();
-
-    if (!state.activeDev) {
-      container.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 text-slate-500 text-sm">Nenhum turno da escala cobre a data de hoje.</div>';
-      return;
-    }
-
-    var dev = state.activeDev;
-    var initials = getInitials(dev.nome);
-    var remaining = daysRemaining(dev);
-    var remainingLabel = remaining == null
-      ? ''
-      : (remaining < 0
-        ? 'Encerrado'
-        : (remaining === 0 ? 'Último dia' : remaining + ' dia(s) restantes'));
-    var obsHtml = dev.observacao
-      ? '<span class="inline-block mt-1 text-[11px] text-slate-400">' + escapeHtml(dev.observacao) + '</span>'
-      : '';
-
-    container.innerHTML =
-      '<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-700/60">' +
-        '<div class="flex items-center gap-4">' +
-          '<div class="w-14 h-14 rounded-2xl bg-[#008775] text-white font-bold text-lg flex items-center justify-center shadow-md select-none shrink-0">' + escapeHtml(initials) + '</div>' +
-          '<div>' +
-            '<div class="flex flex-wrap items-center gap-2 mb-1">' +
-              '<h3 class="text-base font-bold text-slate-900 dark:text-white">' + escapeHtml(dev.nome) + '</h3>' +
-              releaseChip(dev) +
-            '</div>' +
-            '<p class="text-xs text-slate-500 dark:text-slate-400 font-mono">' + escapeHtml(dev.email) + '</p>' +
-            obsHtml +
-          '</div>' +
-        '</div>' +
-        '<div class="flex flex-col sm:items-end gap-1 border-t sm:border-t-0 pt-3 sm:pt-0 w-full sm:w-auto border-slate-200 dark:border-slate-700">' +
-          '<span class="text-xs text-slate-400 font-medium">Período da Escala</span>' +
-          '<span class="text-sm font-bold text-slate-800 dark:text-slate-200 font-mono bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">' +
-            escapeHtml(dev.dataInicio) + ' → ' + escapeHtml(dev.dataFim) +
-          '</span>' +
-          '<span class="text-[11px] text-slate-400">Duração: ' + escapeHtml(dev.duracaoSemanas || '—') + ' semana(s)' +
-            (remainingLabel ? ' · ' + remainingLabel : '') +
-          '</span>' +
-        '</div>' +
-      '</div>';
   }
 
   function renderTurnCard(item, opts) {
@@ -278,9 +624,7 @@ window.BatmanModule = (function() {
     return (
       '<article class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border bg-white/70 dark:bg-slate-900/40 ' + ring + ' ' + muted + '" title="' + escapeHtml(item.id) + '">' +
         '<div class="flex items-center gap-3 min-w-0">' +
-          '<div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center shrink-0">' +
-            escapeHtml(getInitials(item.nome)) +
-          '</div>' +
+          '<div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold flex items-center justify-center shrink-0">' + escapeHtml(getInitials(item.nome)) + '</div>' +
           '<div class="min-w-0">' +
             '<div class="flex flex-wrap items-center gap-2">' +
               '<p class="text-sm font-semibold text-slate-900 dark:text-white truncate">' + escapeHtml(item.nome) + '</p>' +
@@ -290,32 +634,26 @@ window.BatmanModule = (function() {
               ' · ' + escapeHtml(item.duracaoSemanas || '—') + ' sem</p>' +
           '</div>' +
         '</div>' +
-        '<div class="flex items-center gap-2 shrink-0">' +
-          getStatusBadge(item.status) +
-        '</div>' +
+        '<div class="flex items-center gap-2 shrink-0">' + getStatusBadge(item.status) + '</div>' +
       '</article>'
     );
   }
 
   function renderSchedule() {
-    var root = document.getElementById('batmanScheduleRoot');
+    var root = document.getElementById('bmScheduleRoot');
     if (!root) return;
     syncFilterButtons();
-
     if (!state.schedules.length) {
-      root.innerHTML = '<p class="text-xs text-slate-400 py-4">Nenhum registro encontrado na planilha.</p>';
+      root.innerHTML = '<p class="text-xs text-slate-400 py-4">Nenhum turno na escala.</p>';
       return;
     }
-
     var filtered = state.schedules.filter(function(item) {
       return matchesFilter(item) && matchesSearch(item);
     });
-
     if (!filtered.length) {
       root.innerHTML = '<p class="text-xs text-slate-400 py-4">Nenhum turno corresponde ao filtro ou à busca.</p>';
       return;
     }
-
     var upcoming = [];
     var history = [];
     filtered.forEach(function(item) {
@@ -323,11 +661,9 @@ window.BatmanModule = (function() {
       if (s === 'concluído' || s === 'concluido') history.push(item);
       else if (s === 'programado') upcoming.push(item);
       else if (state.filter === 'todos' || state.filter === 'ativos') {
-        /* ativo já está no hero; em "todos" / "ativos" não duplicar card do vigente em próximos */
         if (!(state.activeDev && item.id === state.activeDev.id)) upcoming.push(item);
       }
     });
-
     upcoming.sort(function(a, b) {
       var sa = parseDate(a.dataInicio);
       var sb = parseDate(b.dataInicio);
@@ -345,16 +681,11 @@ window.BatmanModule = (function() {
 
     if (showUpcoming) {
       var limited = upcoming.slice(0, UPCOMING_LIMIT);
-      html += '<section>';
-      html += '<div class="flex items-center justify-between mb-3">';
-      html += '<h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Próximos turnos</h4>';
-      if (upcoming.length > UPCOMING_LIMIT) {
-        html += '<span class="text-[11px] text-slate-400">Exibindo ' + UPCOMING_LIMIT + ' de ' + upcoming.length + '</span>';
-      }
+      html += '<section><div class="flex items-center justify-between mb-3"><h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Próximos turnos</h4>';
+      if (upcoming.length > UPCOMING_LIMIT) html += '<span class="text-[11px] text-slate-400">Exibindo ' + UPCOMING_LIMIT + ' de ' + upcoming.length + '</span>';
       html += '</div>';
-      if (!limited.length) {
-        html += '<p class="text-xs text-slate-400 py-2">Nenhum turno programado à frente.</p>';
-      } else {
+      if (!limited.length) html += '<p class="text-xs text-slate-400 py-2">Nenhum turno programado à frente.</p>';
+      else {
         html += '<div class="space-y-2">';
         limited.forEach(function(item) { html += renderTurnCard(item); });
         html += '</div>';
@@ -362,195 +693,259 @@ window.BatmanModule = (function() {
       html += '</section>';
     }
 
-    if (showHistory && (history.length || state.filter === 'concluido' || state.filter === 'todos')) {
+    if (showHistory) {
       var groups = {};
       var groupOrder = [];
       history.forEach(function(item) {
         var key = quarterKey(item);
-        if (!groups[key]) {
-          groups[key] = [];
-          groupOrder.push(key);
-        }
+        if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
         groups[key].push(item);
       });
-
-      html += '<section>';
-      html += '<div class="flex items-center justify-between mb-3">';
-      html += '<h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Histórico</h4>';
-      html += '<span class="text-[11px] text-slate-400">' + history.length + ' turno(s)</span>';
-      html += '</div>';
-
-      if (!history.length) {
-        html += '<p class="text-xs text-slate-400 py-2">Nenhum turno concluído no filtro atual.</p>';
-      } else {
+      html += '<section><div class="flex items-center justify-between mb-3"><h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Histórico</h4>';
+      html += '<span class="text-[11px] text-slate-400">' + history.length + ' turno(s)</span></div>';
+      if (!history.length) html += '<p class="text-xs text-slate-400 py-2">Nenhum turno concluído no filtro atual.</p>';
+      else {
         html += '<div class="space-y-2">';
         var forceOpen = state.filter === 'concluido';
         groupOrder.forEach(function(key, idx) {
           var open = forceOpen ? (state.historyOpen[key] !== false) : !!state.historyOpen[key];
           if (forceOpen && state.historyOpen[key] === undefined && idx === 0) open = true;
-          var items = groups[key];
           html += '<details class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"' + (open ? ' open' : '') +
             ' ontoggle="BatmanModule.onHistoryToggle(\'' + escapeHtml(key) + '\', this.open)">';
-          html += '<summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-50/80 dark:bg-slate-900/50 flex items-center justify-between gap-2">';
-          html += '<span>' + escapeHtml(key) + '</span>';
-          html += '<span class="text-[11px] font-medium text-slate-400">' + items.length + '</span>';
-          html += '</summary>';
+          html += '<summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold bg-slate-50/80 dark:bg-slate-900/50 flex justify-between gap-2">';
+          html += '<span>' + escapeHtml(key) + '</span><span class="text-[11px] text-slate-400">' + groups[key].length + '</span></summary>';
           html += '<div class="p-3 space-y-2 border-t border-slate-100 dark:border-slate-700">';
-          items.forEach(function(item) { html += renderTurnCard(item, { muted: true }); });
+          groups[key].forEach(function(item) { html += renderTurnCard(item, { muted: true }); });
           html += '</div></details>';
         });
         html += '</div>';
       }
       html += '</section>';
     }
-
     root.innerHTML = html;
   }
 
-  function loadingStart(message) {
-    if (window.AppShell && window.AppShell.loading) window.AppShell.loading.start(message);
-    else if (window.VdLoading) window.VdLoading.start(message);
+  function renderAll() {
+    renderActiveDev();
+    renderSchedule();
   }
 
-  function loadingDone() {
-    if (window.AppShell && window.AppShell.loading) window.AppShell.loading.done();
-    else if (window.VdLoading) window.VdLoading.done();
+  function renderBatmanSelect(selectId, selectedEmail, includeEmpty) {
+    var sel = document.getElementById(selectId);
+    if (!sel) return;
+    var selected = String(selectedEmail || '').trim().toLowerCase();
+    var html = includeEmpty ? '<option value="">— Sem Batman —</option>' : '<option value="">Selecione o Batman…</option>';
+    if (!state.squadMembers.length) {
+      sel.innerHTML = '<option value="">Nenhum integrante disponível</option>';
+      return;
+    }
+    state.squadMembers.forEach(function(m) {
+      var email = String(m.email || '').trim().toLowerCase();
+      var label = (m.nome || email) + (m.nome ? ' · ' + email : '');
+      var selAttr = selected && selected === email ? ' selected' : '';
+      html += '<option value="' + escapeHtml(email) + '"' + selAttr + '>' + escapeHtml(label) + '</option>';
+    });
+    sel.innerHTML = html;
+  }
+
+  function loadSquadMembers(done) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      state.squadMembers = [
+        { nome: 'Rodrigo Mazuco', email: 'rodrigo.mazuco@grupoboticario.com.br' },
+        { nome: 'Évio De Brito', email: 'evio.brito@grupoboticario.com.br' }
+      ];
+      if (done) done();
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function(raw) {
+        try {
+          var resp = JSON.parse(raw);
+          state.squadMembers = (resp.success && resp.data) ? resp.data : [];
+        } catch (e) {
+          state.squadMembers = [];
+        }
+        if (done) done();
+      })
+      .withFailureHandler(function() {
+        state.squadMembers = [];
+        if (done) done();
+      })
+      .getEscalaRosterMembers();
+  }
+
+  function fillReleaseSelect() {
+    var sel = document.getElementById('bmGenRelease');
+    if (!sel) return;
+    var current = sel.value;
+    var html = '<option value="">Selecione a release…</option>';
+    state.releases.forEach(function(r) {
+      var bat = r.batmanNome || r.batmanEmail || 'sem Batman';
+      html += '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.releaseTribo) +
+        ' (' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) + ') · ' + escapeHtml(bat) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (current) sel.value = current;
+  }
+
+  function onReleaseSelect() {
+    var id = document.getElementById('bmGenRelease').value;
+    var hint = document.getElementById('bmGenWindowHint');
+    var found = null;
+    state.releases.forEach(function(r) { if (r.id === id) found = r; });
+    if (hint) {
+      hint.textContent = found
+        ? ('Janela: ' + found.dataInicio + ' → ' + found.dataFim)
+        : 'Janela: —';
+    }
+    if (found) renderBatmanSelect('bmGenBatman', found.batmanEmail || '', false);
+  }
+
+  function maybeFinishLoads() {
+    state.pendingLoads -= 1;
+    if (state.pendingLoads <= 0) {
+      state.pendingLoads = 0;
+      loadingDone();
+      fillReleaseSelect();
+      renderAll();
+    }
   }
 
   function fetchData() {
+    syncPermissions();
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       state.schedules = [
-        { id: 'ESC-117', email: 'ana.silva@grupoboticario.com.br', nome: 'Ana Silva', dataInicio: '17/08/2026', dataFim: '28/08/2026', duracaoSemanas: '2', status: 'Concluído', observacao: '', releaseTribo: 'Release 5.18', controleReleaseId: 'CR-018' },
-        { id: 'ESC-118', email: 'bruno.costa@grupoboticario.com.br', nome: 'Bruno Costa', dataInicio: '31/08/2026', dataFim: '11/09/2026', duracaoSemanas: '2', status: 'Concluído', observacao: '', releaseTribo: 'Release 5.19', controleReleaseId: 'CR-019' },
-        { id: 'ESC-119', email: 'rodrigo.mazuco@grupoboticario.com.br', nome: 'Rodrigo Mazuco', dataInicio: '14/09/2026', dataFim: '25/09/2026', duracaoSemanas: '2', status: 'Ativo', observacao: 'Vigência da release', releaseTribo: 'Release 5.20', controleReleaseId: 'CR-020' },
-        { id: 'ESC-120', email: 'evio.brito@grupoboticario.com.br', nome: 'Évio De Brito', dataInicio: '28/09/2026', dataFim: '09/10/2026', duracaoSemanas: '2', status: 'Programado', observacao: '', releaseTribo: 'Release 5.21', controleReleaseId: 'CR-021' },
-        { id: 'ESC-121', email: 'ana.silva@grupoboticario.com.br', nome: 'Ana Silva', dataInicio: '12/10/2026', dataFim: '23/10/2026', duracaoSemanas: '2', status: 'Programado', observacao: '', releaseTribo: 'Release 5.22', controleReleaseId: 'CR-022' }
+        { id: 'ESC-119', email: 'rodrigo.mazuco@grupoboticario.com.br', nome: 'Rodrigo Mazuco', dataInicio: '14/09/2026', dataFim: '25/09/2026', duracaoSemanas: '2', status: 'Ativo', releaseTribo: 'Release 5.20', controleReleaseId: 'CR-020' },
+        { id: 'ESC-120', email: 'evio.brito@grupoboticario.com.br', nome: 'Évio De Brito', dataInicio: '28/09/2026', dataFim: '09/10/2026', duracaoSemanas: '2', status: 'Programado', releaseTribo: 'Release 5.21', controleReleaseId: 'CR-021' }
       ];
       state.activeDev = pickActiveDev(state.schedules);
-      renderActiveDev();
-      renderSchedule();
+      state.releases = [
+        { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026', diasUteis: 10, batmanEmail: 'rodrigo.mazuco@grupoboticario.com.br', batmanNome: 'Rodrigo Mazuco', batmans: [{ nome: 'Rodrigo Mazuco', email: 'rodrigo.mazuco@grupoboticario.com.br', source: 'entidade' }] },
+        { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026', diasUteis: 10, batmanEmail: 'evio.brito@grupoboticario.com.br', batmanNome: 'Évio De Brito', batmans: [{ nome: 'Évio De Brito', email: 'evio.brito@grupoboticario.com.br', source: 'entidade' }] }
+      ];
+      state.turnosEscala = state.schedules.map(function(s) {
+        return { id: s.id, email: s.email, nome: s.nome, dataInicio: s.dataInicio, dataFim: s.dataFim, releaseTribo: s.releaseTribo, controleReleaseId: s.controleReleaseId };
+      });
+      state.feriadosMes = [];
+      fillReleaseSelect();
+      renderAll();
       return;
     }
 
-    loadingStart('Carregando escala…');
+    loadingStart('Carregando Batman…');
+    state.pendingLoads = 2;
+
     google.script.run
-      .withSuccessHandler(function(responseStr) {
+      .withSuccessHandler(function(raw) {
         try {
-          var response = JSON.parse(responseStr);
-          if (response.success) {
-            state.schedules = response.schedules || [];
-            state.activeDev = response.activeDev || pickActiveDev(state.schedules);
-            renderActiveDev();
-            renderSchedule();
+          var resp = JSON.parse(raw);
+          if (resp.success) {
+            state.schedules = resp.schedules || [];
+            state.activeDev = resp.activeDev || pickActiveDev(state.schedules);
           } else {
-            var card = document.getElementById('activeBatmanCard');
-            if (card) card.innerHTML = '<p class="text-xs text-red-500 py-2 font-medium">Erro na planilha: ' + escapeHtml(response.message) + '</p>';
-            var root = document.getElementById('batmanScheduleRoot');
-            if (root) root.innerHTML = '';
+            var card = document.getElementById('bmActiveCard');
+            if (card) card.innerHTML = '<p class="text-xs text-red-500 py-2">' + escapeHtml(resp.message) + '</p>';
           }
-        } catch (e) {
-          var cardErr = document.getElementById('activeBatmanCard');
-          if (cardErr) cardErr.innerHTML = '<p class="text-xs text-red-500 py-2">Erro no parse: ' + escapeHtml(e.toString()) + '</p>';
-        }
-        loadingDone();
+        } catch (e) {}
+        maybeFinishLoads();
       })
-      .withFailureHandler(function(err) {
-        var card = document.getElementById('activeBatmanCard');
-        if (card) card.innerHTML = '<p class="text-xs text-red-500 py-2 font-bold">Falha no Apps Script: ' + escapeHtml(err.message) + '</p>';
-        loadingDone();
-      })
+      .withFailureHandler(function() { maybeFinishLoads(); })
       .getEscalaBatman();
-  }
 
-  function applyPermissionsUI() {
-    var btn = document.getElementById('btnGenerateBatman');
-    if (!btn) return;
-    if (state.isManager) btn.classList.remove('hidden');
-    else btn.classList.add('hidden');
-  }
-
-  function syncPermissions() {
-    if (window.AppShell && typeof window.AppShell.isManager === 'function') {
-      state.isManager = window.AppShell.isManager();
-    }
-    applyPermissionsUI();
+    google.script.run
+      .withSuccessHandler(function(raw) {
+        try {
+          var resp = JSON.parse(raw);
+          if (resp.success) {
+            state.releases = resp.data || [];
+            state.turnosEscala = resp.turnosEscala || [];
+            state.feriadosMes = resp.feriadosMes || [];
+          }
+        } catch (e) {}
+        maybeFinishLoads();
+      })
+      .withFailureHandler(function() { maybeFinishLoads(); })
+      .getReleaseControls(yearMonthKey());
   }
 
   function openGenerate() {
     if (!state.isManager) return;
-    var now = new Date();
-    var pad = function(n) { return n < 10 ? '0' + n : String(n); };
-    document.getElementById('batmanGenInicio').value =
-      now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-    document.getElementById('batmanGenQtd').value = '4';
-    document.getElementById('batmanGenSemanas').value = '2';
-    document.getElementById('batmanGenFeedback').classList.add('hidden');
-    document.getElementById('batmanGenerateBackdrop').classList.remove('hidden');
+    document.getElementById('bmGenFeedback').classList.add('hidden');
+    document.getElementById('bmGenerateBackdrop').classList.remove('hidden');
+    loadSquadMembers(function() {
+      fillReleaseSelect();
+      document.getElementById('bmGenRelease').value = '';
+      renderBatmanSelect('bmGenBatman', '', false);
+      var hint = document.getElementById('bmGenWindowHint');
+      if (hint) hint.textContent = 'Janela: —';
+    });
   }
 
   function closeGenerate() {
-    document.getElementById('batmanGenerateBackdrop').classList.add('hidden');
+    document.getElementById('bmGenerateBackdrop').classList.add('hidden');
   }
 
   function handleGenerate(event) {
     event.preventDefault();
     if (!state.isManager) return;
     var payload = {
-      dataInicio: document.getElementById('batmanGenInicio').value,
-      quantidadeTurnos: document.getElementById('batmanGenQtd').value,
-      duracaoSemanas: document.getElementById('batmanGenSemanas').value
+      controleReleaseId: document.getElementById('bmGenRelease').value || '',
+      batmanEmail: document.getElementById('bmGenBatman').value || ''
     };
-    var btn = document.getElementById('batmanGenSubmit');
-    var feedback = document.getElementById('batmanGenFeedback');
-    if (btn) { btn.disabled = true; btn.textContent = 'Gerando…'; }
-
+    var btn = document.getElementById('bmGenSubmit');
+    var feedback = document.getElementById('bmGenFeedback');
+    if (!payload.controleReleaseId || !payload.batmanEmail) {
+      if (feedback) {
+        feedback.classList.remove('hidden');
+        feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
+        feedback.textContent = 'Selecione a release e o Batman.';
+      }
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Atribuindo…'; }
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       if (feedback) {
         feedback.classList.remove('hidden');
         feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
         feedback.textContent = 'Ambiente local: não persistido.';
       }
-      if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
       return;
     }
-
-    loadingStart('Gerando turnos…');
+    loadingStart('Atribuindo Batman…');
     google.script.run
-      .withSuccessHandler(function(responseStr) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+      .withSuccessHandler(function(raw) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
         try {
-          var resp = JSON.parse(responseStr);
+          var resp = JSON.parse(raw);
           if (resp.success) {
             closeGenerate();
             loadingDone();
+            window.dispatchEvent(new CustomEvent('vdCore:batmanChanged'));
+            window.dispatchEvent(new CustomEvent('vdCore:releaseControlsChanged'));
             fetchData();
           } else {
             loadingDone();
             if (feedback) {
               feedback.classList.remove('hidden');
               feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
-              feedback.textContent = resp.message || 'Não foi possível gerar.';
+              feedback.textContent = resp.message || 'Falha ao atribuir.';
             }
           }
         } catch (e) {
           loadingDone();
-          if (feedback) {
-            feedback.classList.remove('hidden');
-            feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
-            feedback.textContent = 'Erro ao processar resposta.';
-          }
         }
       })
       .withFailureHandler(function(err) {
         loadingDone();
-        if (btn) { btn.disabled = false; btn.textContent = 'Gerar'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Atribuir'; }
         if (feedback) {
           feedback.classList.remove('hidden');
           feedback.className = 'text-xs py-2 px-3 rounded-lg bg-red-50 text-red-700';
           feedback.textContent = err && err.message ? err.message : 'Falha no servidor.';
         }
       })
-      .regenerateBatmanSchedule(payload);
+      .assignBatman(payload);
   }
 
   return {
@@ -558,34 +953,33 @@ window.BatmanModule = (function() {
       syncPermissions();
       syncFilterButtons();
       window.addEventListener('vdCore:permissionsLoaded', function(e) {
-        if (e && e.detail) state.isManager = !!e.detail.isManager;
+        if (e && e.detail) {
+          state.isManager = !!e.detail.isManager;
+          state.canEdit = !!e.detail.canEdit;
+        }
         applyPermissionsUI();
+      });
+      window.addEventListener('vdCore:releaseControlsChanged', function() {
+        var view = document.getElementById('view-batman');
+        if (view && !view.classList.contains('hidden')) fetchData();
       });
     },
     show: function() {
-      var container = document.getElementById('BatmanModuleContainer');
-      if (container) container.classList.remove('hidden');
-      syncPermissions();
+      var c = document.getElementById('BatmanModuleContainer');
+      if (c) c.classList.remove('hidden');
       fetchData();
     },
     hide: function() {
-      var container = document.getElementById('BatmanModuleContainer');
-      if (container) container.classList.add('hidden');
+      var c = document.getElementById('BatmanModuleContainer');
+      if (c) c.classList.add('hidden');
     },
-    setFilter: function(filter) {
-      state.filter = filter || 'ativos';
-      renderSchedule();
-    },
-    setSearch: function(value) {
-      state.search = value || '';
-      renderSchedule();
-    },
-    onHistoryToggle: function(key, open) {
-      state.historyOpen[key] = !!open;
-    },
+    setFilter: function(f) { state.filter = f || 'ativos'; renderSchedule(); },
+    setSearch: function(v) { state.search = v || ''; renderSchedule(); },
+    onHistoryToggle: function(key, open) { state.historyOpen[key] = !!open; },
     openGenerate: openGenerate,
     closeGenerate: closeGenerate,
-    handleGenerate: handleGenerate
+    handleGenerate: handleGenerate,
+    onReleaseSelect: onReleaseSelect
   };
 })();
 </script>
