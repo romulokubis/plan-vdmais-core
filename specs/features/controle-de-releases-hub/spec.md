@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | `implementada` (fases A+B+C) |
 | Spec de produto | Atualizar `Spec_Engenharia_vd_Plus_Core.md` na implementação |
-| Módulos | `ReleasesBatmanModule.html`, `CalendarModule.html`, `DeployModal.html`, `CapacityModule.html`, `ReleaseNotesModule.html`; `Code.gs` |
+| Módulos | `ReleasesModule.html`, `BatmanModule.html`, `CalendarModule.html`, `DeployModal.html`, `CapacityModule.html`, `ReleaseNotesModule.html`; `Code.gs` |
 | Abas / dados | `Controle_Releases` (mestre), `Planejamento_Deploys`, `Escala_Sustentacao`, `Ausencias_e_Eventos`, feriados |
 | Backlog origem | `specs/backlog/controle-de-releases-hub.md` |
 
@@ -109,7 +109,8 @@ Estender / criar conforme fases: persistência de vínculo deploy↔CR, `Corespo
 
 | Evento | Quem dispara | Quem escuta |
 | --- | --- | --- |
-| `vdCore:releaseControlsChanged` | ReleasesBatmanModule | ReleasesBatmanModule, Capacidade (se filtro por release) |
+| `vdCore:releaseControlsChanged` | ReleasesModule | BatmanModule, Capacidade (se filtro por release) |
+| `vdCore:batmanChanged` | BatmanModule | ReleasesModule, Capacidade |
 | `vdCore:deployScheduled` | DeployModal / Calendar | Calendar, Release notes se necessário |
 
 ## Impacto em capacidade / outros módulos

@@ -2,10 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Status | `implementada` |
-| Spec de produto | `Spec_Engenharia_vd_Plus_Core.md` → abas, Escala, Controle de Releases |
-| Módulos | `ReleasesBatmanModule.html`; `Code.gs` (`getEscalaBatman`, `getReleaseControls`, `regenerateBatmanSchedule`, helpers) |
-| Abas / dados | Uma aba **Releases & Batman**; `Controle_Releases` + `Escala_Sustentacao` |
+| Status | `superseded` (navegação) pela feature `separar-abas-releases-batman` |
+| Spec de produto | `Spec_Engenharia_vd_Plus_Core.md` → abas Releases e Batman |
+| Módulos | Histórico: `ReleasesBatmanModule.html`. Sucessor: `ReleasesModule.html` + `BatmanModule.html` |
+| Abas / dados | Navegação unificada **supersedida**; regras de plantão migradas para a feature sucessora |
+| Sucessor | `specs/features/separar-abas-releases-batman/spec.md` |
 
 ## Problema
 

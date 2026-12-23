@@ -1,81 +1,76 @@
 <style>
-.rb-cal-day { min-height: 8.25rem; }
-.rb-cal-day.is-weekend { opacity: 0.55; }
-.rb-cal-day.is-holiday { background: #fff1f2 !important; }
-.dark .rb-cal-day.is-holiday { background: rgba(136, 19, 55, 0.25) !important; }
-.rb-bar-track { position: relative; height: 2.5rem; flex-shrink: 0; margin: 2px 0; }
-.rb-bar {
+.rel-cal-day { min-height: 8.25rem; }
+.rel-cal-day.is-weekend { opacity: 0.55; }
+.rel-cal-day.is-holiday { background: #fff8f8 !important; }
+.rel-day-num { position: relative; }
+.rel-holiday-dot {
+  position: absolute; top: -1px; right: -1px; width: 7px; height: 7px;
+  border-radius: 9999px; background: #e11d48; border: 1.5px solid #fff;
+}
+.dark .rel-holiday-dot { border-color: #1e293b; background: #fb7185; }
+.rel-context summary { cursor: pointer; list-style: none; }
+.rel-context summary::-webkit-details-marker { display: none; }
+.dark .rel-cal-day.is-holiday { background: rgba(136, 19, 55, 0.12) !important; }
+.rel-bar.is-holiday-day { opacity: 0.85; }
+.rel-chip-more { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.dark .rel-chip-more { background: rgba(51, 65, 85, 0.5); color: #cbd5e1; border-color: #64748b; }
+.rel-bar-track { position: relative; height: 2.5rem; flex-shrink: 0; margin: 2px 0; }
+.rel-bar {
   position: absolute; left: 2px; right: 2px; height: 1.05rem;
   border-radius: 9999px; color: #fff; font-size: 9px; font-weight: 700;
   line-height: 1.05rem; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.rb-bar.is-start { margin-left: 4px; }
-.rb-bar.is-end { margin-right: 4px; }
-.rb-bar.is-mid { border-radius: 0; left: 0; right: 0; margin: 0; }
-.rb-chip {
+.rel-bar.is-start { margin-left: 4px; }
+.rel-bar.is-end { margin-right: 4px; }
+.rel-bar.is-mid { border-radius: 0; left: 0; right: 0; margin: 0; }
+.rel-chip {
   display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
   border-radius: 9999px; font-size: 10px; font-weight: 700; padding: 2px 8px; line-height: 1.2;
 }
-.rb-chip-batman { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
-.dark .rb-chip-batman { background: rgba(120, 53, 15, 0.35); color: #fde68a; border-color: #b45309; }
-.rb-chip-holiday { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
-.dark .rb-chip-holiday { background: rgba(136, 19, 55, 0.35); color: #fecdd3; border-color: #9f1239; }
-.rb-chip-absence { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
-.dark .rb-chip-absence { background: rgba(12, 74, 110, 0.4); color: #bae6fd; border-color: #0284c7; }
-.rb-impact {
+.rel-chip-batman { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+.dark .rel-chip-batman { background: rgba(120, 53, 15, 0.35); color: #fde68a; border-color: #b45309; }
+.rel-chip-holiday { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
+.dark .rel-chip-holiday { background: rgba(136, 19, 55, 0.35); color: #fecdd3; border-color: #9f1239; }
+.rel-chip-absence { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+.dark .rel-chip-absence { background: rgba(12, 74, 110, 0.4); color: #bae6fd; border-color: #0284c7; }
+.rel-impact {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem;
   margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.25);
 }
-.rb-impact-metric { font-size: 10px; color: #64748b; }
-.rb-impact-metric strong { display: block; margin-top: 2px; font-size: 12px; color: #0f172a; }
-.dark .rb-impact-metric strong { color: #e2e8f0; }
-.rb-import-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; }
-.rb-import-row:hover { background: rgba(148, 163, 184, 0.12); }
-.rb-import-row input { margin-top: 2px; flex-shrink: 0; }
-.rb-import-meta { color: #64748b; }
+.rel-impact-metric { font-size: 10px; color: #64748b; }
+.rel-impact-metric strong { display: block; margin-top: 2px; font-size: 12px; color: #0f172a; }
+.dark .rel-impact-metric strong { color: #e2e8f0; }
+.rel-import-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.rel-import-row:hover { background: rgba(148, 163, 184, 0.12); }
+.rel-import-row input { margin-top: 2px; flex-shrink: 0; }
+.rel-import-meta { color: #64748b; }
 </style>
 
-<div id="ReleasesBatmanModuleContainer" class="flex flex-col gap-6 w-full">
+<div id="ReleasesModuleContainer" class="flex flex-col gap-6 w-full">
 
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-lg font-bold text-slate-900 dark:text-white">Releases &amp; Batman</h1>
-      <p class="text-xs text-slate-500 mt-0.5">Janelas de release, plantão e cronograma em um só lugar.</p>
+      <h1 class="text-lg font-bold text-slate-900 dark:text-white">Releases</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Janelas tribais, calendário e contexto do período.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <button id="rbBtnNewRelease" type="button" onclick="ReleasesBatmanModule.openForm()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Nova release</button>
-      <button id="rbBtnImport" type="button" onclick="ReleasesBatmanModule.openImportPreview()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Importar BM</button>
-      <button id="rbBtnGenerate" type="button" onclick="ReleasesBatmanModule.openGenerate()" class="hidden bg-[#008775] hover:bg-[#006e5f] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm cursor-pointer">Atribuir Batman</button>
+      <button id="relBtnNewRelease" type="button" onclick="ReleasesModule.openForm()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Nova release</button>
+      <button id="relBtnImport" type="button" onclick="ReleasesModule.openImportPreview()" class="hidden px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Importar BM</button>
     </div>
   </div>
 
-  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm">
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-      <div class="flex items-center gap-2">
-        <span class="text-xl">🦇</span>
-        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Batman da Vez (Sustentação Ativa)</h2>
-      </div>
-      <span id="rbActiveBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        Em Turno Ativo
-      </span>
-    </div>
-    <div id="rbActiveCard" class="py-2">
-      <p class="text-xs text-slate-400 py-4">Carregando…</p>
-    </div>
-  </div>
 
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
       <div>
         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Calendário de releases</h3>
-        <p class="text-xs text-slate-500 mt-1">Janelas em dias úteis e Batman do dia — mesma regra da escala.</p>
+        <p class="text-xs text-slate-500 mt-1">Barras contínuas na janela; feriado como marcador; Batman só em dia útil.</p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="ReleasesBatmanModule.prevMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">‹</button>
-        <button type="button" onclick="ReleasesBatmanModule.thisMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Este mês</button>
-        <button type="button" onclick="ReleasesBatmanModule.nextMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">›</button>
-        <span id="rbMonthLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100 min-w-[9rem] text-right"></span>
+        <button type="button" onclick="ReleasesModule.prevMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">‹</button>
+        <button type="button" onclick="ReleasesModule.thisMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Este mês</button>
+        <button type="button" onclick="ReleasesModule.nextMonth()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">›</button>
+        <span id="relMonthLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100 min-w-[9rem] text-right"></span>
       </div>
     </div>
     <div class="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-700 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 mb-2">
@@ -87,106 +82,55 @@
       <div class="bg-slate-50 dark:bg-slate-900 text-[10px] font-bold text-slate-400 text-center py-2">SEX</div>
       <div class="bg-slate-50 dark:bg-slate-900 text-[10px] font-bold text-slate-400 text-center py-2">SÁB</div>
     </div>
-    <div id="rbCalendarGrid" class="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-700 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700"></div>
+    <div id="relCalendarGrid" class="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-700 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700"></div>
     <div class="mt-5">
       <div class="flex items-center justify-between mb-3">
         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Releases do período</h4>
-        <span id="rbListCount" class="text-[11px] text-slate-400">0</span>
+        <span id="relListCount" class="text-[11px] text-slate-400">0</span>
       </div>
-      <div id="rbReleasesList" class="space-y-3"></div>
+      <div id="relReleasesList" class="space-y-3"></div>
     </div>
   </div>
 
-  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm">
-    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
-      <div>
-        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Cronograma por release</h3>
-        <p class="text-xs text-slate-500 mt-1">Turnos da escala vinculados à vigência da release.</p>
-      </div>
-      <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
-        <div class="inline-flex rounded-full border border-slate-200 dark:border-slate-600 p-0.5 bg-slate-50 dark:bg-slate-900/40">
-          <button type="button" data-rb-filter="ativos" onclick="ReleasesBatmanModule.setFilter('ativos')" class="rb-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Ativos e próximos</button>
-          <button type="button" data-rb-filter="programado" onclick="ReleasesBatmanModule.setFilter('programado')" class="rb-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Programado</button>
-          <button type="button" data-rb-filter="concluido" onclick="ReleasesBatmanModule.setFilter('concluido')" class="rb-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Histórico</button>
-          <button type="button" data-rb-filter="todos" onclick="ReleasesBatmanModule.setFilter('todos')" class="rb-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer">Todos</button>
-        </div>
-        <input id="rbSearch" type="search" placeholder="Buscar dev ou release" oninput="ReleasesBatmanModule.setSearch(this.value)" class="w-full sm:w-52 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-      </div>
-    </div>
-    <div id="rbScheduleRoot" class="space-y-6">
-      <p class="text-xs text-slate-400 py-4">Carregando cronograma…</p>
-    </div>
-  </div>
-</div>
-
-<!-- Atribuir Batman (fase C) -->
-<div id="rbGenerateBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md shadow-2xl overflow-hidden">
-    <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">Atribuir Batman</h3>
-      <button type="button" onclick="ReleasesBatmanModule.closeGenerate()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
-    </div>
-    <form id="rbGenerateForm" onsubmit="ReleasesBatmanModule.handleGenerate(event)" class="p-6 space-y-4">
-      <p class="text-xs text-slate-500">Grava o Batman na release mestre e espelha um turno na escala com a janela exata. Sem rodízio global.</p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Release mestre *</label>
-        <select id="rbGenRelease" required onchange="ReleasesBatmanModule.onReleaseSelect()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-          <option value="">Selecione a release…</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Batman *</label>
-        <select id="rbGenBatman" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-          <option value="">Carregando squad…</option>
-        </select>
-      </div>
-      <p id="rbGenWindowHint" class="text-[11px] text-slate-400 font-mono">Janela: —</p>
-      <div id="rbGenFeedback" class="hidden text-xs py-2 px-3 rounded-lg"></div>
-      <div class="pt-2 flex justify-end gap-2">
-        <button type="button" onclick="ReleasesBatmanModule.closeGenerate()" class="px-4 py-2 text-xs font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">Cancelar</button>
-        <button type="submit" id="rbGenSubmit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Atribuir</button>
-      </div>
-    </form>
-  </div>
 </div>
 
 <!-- Form release -->
-<div id="rbFormBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+<div id="relFormBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md shadow-2xl overflow-hidden">
     <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-      <h3 id="rbFormTitle" class="text-base font-bold text-slate-900 dark:text-white">Nova release</h3>
-      <button type="button" onclick="ReleasesBatmanModule.closeForm()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+      <h3 id="relFormTitle" class="text-base font-bold text-slate-900 dark:text-white">Nova release</h3>
+      <button type="button" onclick="ReleasesModule.closeForm()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
     </div>
-    <form onsubmit="ReleasesBatmanModule.submitForm(event)" class="p-6 space-y-4">
-      <input type="hidden" id="rbFormId" />
+    <form onsubmit="ReleasesModule.submitForm(event)" class="p-6 space-y-4">
+      <input type="hidden" id="relFormId" />
       <div>
         <label class="block text-xs font-semibold mb-1">Release_Tribo_VD *</label>
-        <input type="text" id="rbFormName" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Release 5.20" />
+        <input type="text" id="relFormName" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Release 5.20" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold mb-1">Início *</label>
-          <input type="date" id="rbFormStart" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+          <input type="date" id="relFormStart" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Fim *</label>
-          <input type="date" id="rbFormEnd" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+          <input type="date" id="relFormEnd" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
         </div>
       </div>
-      <div id="rbFormBatmanWrap" class="hidden">
+      <div id="relFormBatmanWrap" class="hidden">
         <label class="block text-xs font-semibold mb-1">Batman</label>
-        <select id="rbFormBatman" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <select id="relFormBatman" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
           <option value="">— Sem Batman —</option>
         </select>
         <p class="text-[10px] text-slate-400 mt-1">Só Tech Manager. Ao salvar com Batman, espelha o turno na escala.</p>
       </div>
       <div>
         <label class="block text-xs font-semibold mb-1">Observação</label>
-        <textarea id="rbFormObs" rows="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white"></textarea>
+        <textarea id="relFormObs" rows="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white"></textarea>
       </div>
-      <div id="rbFormError" class="hidden text-xs text-rose-600"></div>
+      <div id="relFormError" class="hidden text-xs text-rose-600"></div>
       <div class="flex justify-end gap-2">
-        <button type="button" onclick="ReleasesBatmanModule.closeForm()" class="px-4 py-2 text-xs rounded-lg cursor-pointer">Cancelar</button>
+        <button type="button" onclick="ReleasesModule.closeForm()" class="px-4 py-2 text-xs rounded-lg cursor-pointer">Cancelar</button>
         <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Salvar</button>
       </div>
     </form>
@@ -194,28 +138,28 @@
 </div>
 
 <!-- Import BM -->
-<div id="rbImportBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+<div id="relImportBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
     <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
       <h3 class="text-base font-bold text-slate-900 dark:text-white">Importar da Businessmap</h3>
-      <button type="button" onclick="ReleasesBatmanModule.closeImport()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+      <button type="button" onclick="ReleasesModule.closeImport()" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
     </div>
-    <div id="rbImportBody" class="p-6 overflow-y-auto text-sm space-y-4"></div>
+    <div id="relImportBody" class="p-6 overflow-y-auto text-sm space-y-4"></div>
     <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-700 flex flex-wrap justify-between gap-2">
-      <div id="rbImportSelectActions" class="hidden flex gap-2">
-        <button type="button" onclick="ReleasesBatmanModule.setImportSelection(true)" class="text-xs font-bold cursor-pointer">Marcar todas</button>
-        <button type="button" onclick="ReleasesBatmanModule.setImportSelection(false)" class="text-xs font-bold cursor-pointer">Desmarcar</button>
+      <div id="relImportSelectActions" class="hidden flex gap-2">
+        <button type="button" onclick="ReleasesModule.setImportSelection(true)" class="text-xs font-bold cursor-pointer">Marcar todas</button>
+        <button type="button" onclick="ReleasesModule.setImportSelection(false)" class="text-xs font-bold cursor-pointer">Desmarcar</button>
       </div>
       <div class="flex gap-2 ml-auto">
-        <button type="button" onclick="ReleasesBatmanModule.closeImport()" class="px-4 py-2 text-xs rounded-lg cursor-pointer">Fechar</button>
-        <button type="button" id="rbBtnConfirmImport" onclick="ReleasesBatmanModule.confirmImport()" class="hidden px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Importar selecionadas</button>
+        <button type="button" onclick="ReleasesModule.closeImport()" class="px-4 py-2 text-xs rounded-lg cursor-pointer">Fechar</button>
+        <button type="button" id="relBtnConfirmImport" onclick="ReleasesModule.confirmImport()" class="hidden px-5 py-2 text-xs font-bold text-white bg-[#008775] rounded-lg cursor-pointer">Importar selecionadas</button>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-window.ReleasesBatmanModule = (function() {
+window.ReleasesModule = (function() {
   var UPCOMING_LIMIT = 6;
   var MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   var BAR_COLORS = ['#008775', '#0d9488', '#0891b2', '#6366f1'];
@@ -386,10 +330,8 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function applyPermissionsUI() {
-    var gen = document.getElementById('rbBtnGenerate');
-    var neu = document.getElementById('rbBtnNewRelease');
-    var imp = document.getElementById('rbBtnImport');
-    if (gen) gen.classList.toggle('hidden', !state.isManager);
+    var neu = document.getElementById('relBtnNewRelease');
+    var imp = document.getElementById('relBtnImport');
     if (neu) neu.classList.toggle('hidden', !state.canEdit);
     if (imp) imp.classList.toggle('hidden', !state.canEdit);
   }
@@ -471,36 +413,40 @@ window.ReleasesBatmanModule = (function() {
     return start.getTime() <= monthEnd.getTime() && monthStart.getTime() <= end.getTime();
   }
 
+  function isBarDay(day) {
+    return !isWeekend(day);
+  }
+
   function isSegStart(day, start, end, hmap) {
-    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    if (!isBarDay(day) || !inRange(day, start, end)) return false;
     var prev = new Date(day); prev.setDate(prev.getDate() - 1);
     if (sameDay(day, start)) return true;
-    if (isWeekend(prev) || hmap[holKey(prev)] || !inRange(prev, start, end)) return true;
+    if (isWeekend(prev) || !inRange(prev, start, end)) return true;
     return false;
   }
 
   function isSegEnd(day, start, end, hmap) {
-    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    if (!isBarDay(day) || !inRange(day, start, end)) return false;
     var next = new Date(day); next.setDate(next.getDate() + 1);
     if (sameDay(day, end)) return true;
-    if (isWeekend(next) || hmap[holKey(next)] || !inRange(next, start, end)) return true;
+    if (isWeekend(next) || !inRange(next, start, end)) return true;
     return false;
   }
 
   function isBarLabelDay(day, start, end, hmap) {
-    if (!isCountable(day, hmap) || !inRange(day, start, end)) return false;
+    if (!isBarDay(day) || !inRange(day, start, end)) return false;
     var cur = new Date(Math.max(start.getTime(), new Date(day.getFullYear(), day.getMonth(), 1).getTime()));
     var monthEnd = new Date(day.getFullYear(), day.getMonth() + 1, 0);
     var limit = end < monthEnd ? end : monthEnd;
     while (cur <= limit) {
-      if (isCountable(cur, hmap) && inRange(cur, start, end)) return sameDay(day, cur);
+      if (isBarDay(cur) && inRange(cur, start, end)) return sameDay(day, cur);
       cur.setDate(cur.getDate() + 1);
     }
     return false;
   }
 
   function batmanDayChip(name, title) {
-    return '<span class="rb-chip rb-chip-batman" title="' + escapeHtml(title || name) + '">🦇 <span class="truncate">' +
+    return '<span class="rel-chip rel-chip-batman" title="' + escapeHtml(title || name) + '">🦇 <span class="truncate">' +
       escapeHtml(firstName(name)) + '</span></span>';
   }
 
@@ -543,9 +489,9 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function renderCalendar() {
-    var label = document.getElementById('rbMonthLabel');
+    var label = document.getElementById('relMonthLabel');
     if (label) label.textContent = MONTHS[state.month] + ' de ' + state.year;
-    var grid = document.getElementById('rbCalendarGrid');
+    var grid = document.getElementById('relCalendarGrid');
     if (!grid) return;
     grid.innerHTML = '';
     var hmap = holidayMap();
@@ -562,7 +508,7 @@ window.ReleasesBatmanModule = (function() {
 
     cells.forEach(function(day) {
       var cell = document.createElement('div');
-      cell.className = 'rb-cal-day bg-white dark:bg-slate-800 p-2 flex flex-col gap-1';
+      cell.className = 'rel-cal-day bg-white dark:bg-slate-800 p-2 flex flex-col gap-1';
       if (!day) {
         cell.className += ' bg-slate-50/80 dark:bg-slate-900/40';
         grid.appendChild(cell);
@@ -577,27 +523,32 @@ window.ReleasesBatmanModule = (function() {
       num.className = 'text-[11px] font-bold w-7 h-7 flex items-center justify-center rounded-full shrink-0 ' +
         (sameDay(day, today) ? 'bg-[#008775] text-white shadow-sm' : weekend ? 'text-slate-400' : hol ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300');
       num.textContent = String(day.getDate());
-      cell.appendChild(num);
-
+      var numWrap = document.createElement('div');
+      numWrap.className = 'rel-day-num';
+      numWrap.appendChild(num);
       if (hol) {
-        var hChip = document.createElement('span');
-        hChip.className = 'rb-chip rb-chip-holiday';
-        hChip.title = hol.nome;
-        hChip.textContent = hol.curto || hol.nome;
-        cell.appendChild(hChip);
+        var dot = document.createElement('span');
+        dot.className = 'rel-holiday-dot';
+        dot.title = hol.nome || 'Feriado';
+        numWrap.appendChild(dot);
       }
+      cell.appendChild(numWrap);
 
       var trackEl = document.createElement('div');
-      trackEl.className = 'rb-bar-track';
+      trackEl.className = 'rel-bar-track';
       var track = 0;
-      if (isCountable(day, hmap)) {
+      var extras = [];
+      if (!weekend) {
         monthReleases.forEach(function(r, idx) {
           var start = parseDate(r.dataInicio);
           var end = parseDate(r.dataFim);
           if (!start || !end || !inRange(day, start, end)) return;
-          if (track >= 2) return;
+          if (track >= 2) {
+            extras.push(r.releaseTribo || r.id);
+            return;
+          }
           var bar = document.createElement('div');
-          bar.className = 'rb-bar';
+          bar.className = 'rel-bar' + (hol ? ' is-holiday-day' : '');
           bar.style.top = (track * 1.2) + 'rem';
           bar.style.background = BAR_COLORS[idx % BAR_COLORS.length];
           if (isSegStart(day, start, end, hmap)) bar.classList.add('is-start');
@@ -614,6 +565,10 @@ window.ReleasesBatmanModule = (function() {
 
       var markers = document.createElement('div');
       markers.className = 'mt-auto flex flex-col gap-0.5 pt-0.5 min-h-[1.4rem]';
+      if (extras.length) {
+        markers.insertAdjacentHTML('beforeend',
+          '<span class="rel-chip rel-chip-more" title="' + escapeHtml(extras.join(', ')) + '">+' + extras.length + '</span>');
+      }
       if (isCountable(day, hmap) && dayHasRelease(day, monthReleases)) {
         var onDuty = batmanOnDay(day);
         if (onDuty) {
@@ -635,13 +590,13 @@ window.ReleasesBatmanModule = (function() {
 
   function renderReleaseOverlays(r) {
     var hols = (r.feriadosNaJanela || []).map(function(h) {
-      return '<span class="rb-chip rb-chip-holiday" title="' + escapeHtml(h.nome || '') + '">' +
+      return '<span class="rel-chip rel-chip-holiday" title="' + escapeHtml(h.nome || '') + '">' +
         escapeHtml(h.data) + ' · ' + escapeHtml(h.curto || h.nome || 'Feriado') + '</span>';
     }).join('');
     var abs = (r.ausenciasNaJanela || []).map(function(a) {
       var who = a.nome || a.email || 'Ausência';
       var tip = (a.tipo ? a.tipo + ' · ' : '') + escapeHtml(a.dataInicio) + ' → ' + escapeHtml(a.dataFim);
-      return '<span class="rb-chip rb-chip-absence" title="' + tip + '">' + escapeHtml(who) +
+      return '<span class="rel-chip rel-chip-absence" title="' + tip + '">' + escapeHtml(who) +
         (a.tipo ? ' · ' + escapeHtml(a.tipo) : '') + '</span>';
     }).join('');
     var parts = [];
@@ -653,17 +608,14 @@ window.ReleasesBatmanModule = (function() {
       parts.push('<p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-2 mb-1">Ausências na janela</p>' +
         '<div class="flex flex-wrap gap-1">' + abs + '</div>');
     }
-    if (!hols && !(r.ausenciasNaJanela || []).length) {
-      parts.push('<p class="text-[10px] text-slate-400 mt-2">Sem feriados P1 nem ausências intersectando a janela.</p>');
-    }
     var impact = r.impacto;
     if (impact && !impact.erro) {
       var d = impact.descontos || {};
       parts.push(
-        '<div class="rb-impact" title="Capacidade efetiva na janela da release mestre">' +
-          '<div class="rb-impact-metric">Efetivos<strong style="color:#008775">' + escapeHtml(formatImpactDays(impact.total, impact.jornada)) + '</strong></div>' +
-          '<div class="rb-impact-metric">Redução<strong>' + escapeHtml(String(impact.reducaoPct != null ? impact.reducaoPct : '—')) + '%</strong></div>' +
-          '<div class="rb-impact-metric">− Ausências<strong>' + escapeHtml(formatImpactDays(d.ausencias, impact.jornada)) + '</strong></div>' +
+        '<div class="rel-impact" title="Capacidade efetiva na janela da release mestre">' +
+          '<div class="rel-impact-metric">Efetivos<strong style="color:#008775">' + escapeHtml(formatImpactDays(impact.total, impact.jornada)) + '</strong></div>' +
+          '<div class="rel-impact-metric">Redução<strong>' + escapeHtml(String(impact.reducaoPct != null ? impact.reducaoPct : '—')) + '%</strong></div>' +
+          '<div class="rel-impact-metric">− Ausências<strong>' + escapeHtml(formatImpactDays(d.ausencias, impact.jornada)) + '</strong></div>' +
         '</div>'
       );
     } else if (impact && impact.erro) {
@@ -674,9 +626,9 @@ window.ReleasesBatmanModule = (function() {
 
   function renderReleasesList() {
     var items = state.releases.filter(releaseTouchesViewMonth);
-    var count = document.getElementById('rbListCount');
+    var count = document.getElementById('relListCount');
     if (count) count.textContent = String(items.length);
-    var box = document.getElementById('rbReleasesList');
+    var box = document.getElementById('relReleasesList');
     if (!box) return;
     if (!items.length) {
       box.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-5 text-center text-xs text-slate-400">Nenhuma release cruza este mês.</div>';
@@ -688,14 +640,30 @@ window.ReleasesBatmanModule = (function() {
       var bat = batObj ? (batObj.nome || batObj.email) : '';
       var batSource = batObj && batObj.source === 'entidade' ? 'entidade' : (bat ? 'escala (legado)' : '');
       var batHtml = bat
-        ? '<span class="rb-chip rb-chip-batman" title="Batman da release · ' + escapeHtml(batSource) + '">🦇 ' + escapeHtml(bat) + '</span>'
-        : '<span class="text-[10px] text-slate-400">Sem Batman vinculado</span>';
+        ? '<span class="rel-chip rel-chip-batman" title="Batman da release · ' + escapeHtml(batSource) + '">🦇 ' + escapeHtml(bat) + '</span>'
+        : '<span class="text-[10px] text-slate-400">Sem Batman — atribua na aba Batman</span>';
       var holidayCount = (r.feriadosNaJanela || []).length;
       var absenceCount = (r.ausenciasNaJanela || []).length;
+      var hasImpact = !!(r.impacto && (!r.impacto.erro || r.impacto.erro));
+      var hasContext = holidayCount > 0 || absenceCount > 0 || (r.impacto && !r.impacto.erro) || (r.impacto && r.impacto.erro);
+      var contextHtml = '';
+      if (hasContext) {
+        var summaryBits = [];
+        if (holidayCount) summaryBits.push(holidayCount + ' feriado(s)');
+        if (absenceCount) summaryBits.push(absenceCount + ' ausência(s)');
+        if (r.impacto && !r.impacto.erro) summaryBits.push('impacto');
+        contextHtml =
+          '<details class="rel-context mt-2">' +
+            '<summary class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 py-1">' +
+              'Contexto' + (summaryBits.length ? ' · ' + summaryBits.join(' · ') : '') +
+            '</summary>' +
+            '<div class="pt-1">' + renderReleaseOverlays(r) + '</div>' +
+          '</details>';
+      }
       var actions = state.canEdit
         ? '<div class="flex gap-2 shrink-0">' +
-            '<button type="button" onclick="ReleasesBatmanModule.openForm(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Editar</button>' +
-            '<button type="button" onclick="ReleasesBatmanModule.cancelRelease(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-rose-200 text-rose-600 cursor-pointer">Cancelar</button>' +
+            '<button type="button" onclick="ReleasesModule.openForm(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-slate-600 cursor-pointer">Editar</button>' +
+            '<button type="button" onclick="ReleasesModule.cancelRelease(\'' + escapeHtml(r.id) + '\')" class="px-3 py-1.5 rounded-lg text-[10px] font-bold border border-rose-200 text-rose-600 cursor-pointer">Cancelar</button>' +
           '</div>'
         : '';
       return (
@@ -709,12 +677,9 @@ window.ReleasesBatmanModule = (function() {
                   '<span class="text-[10px] font-mono text-slate-400">' + escapeHtml(r.id) + '</span>' +
                 '</div>' +
                 '<p class="text-xs text-slate-500 font-mono">' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) +
-                  ' · <span class="font-semibold text-[#008775]">' + (r.diasUteis || 0) + ' dias úteis</span>' +
-                  (holidayCount ? ' · <span class="text-rose-600 font-semibold">' + holidayCount + ' feriado(s)</span>' : '') +
-                  (absenceCount ? ' · <span class="text-sky-700 dark:text-sky-300 font-semibold">' + absenceCount + ' ausência(s)</span>' : '') +
-                '</p>' +
+                  ' · <span class="font-semibold text-[#008775]">' + (r.diasUteis || 0) + ' dias úteis</span></p>' +
                 '<div class="mt-2">' + batHtml + '</div>' +
-                renderReleaseOverlays(r) +
+                contextHtml +
               '</div>' +
             '</div>' + actions +
           '</div>' +
@@ -738,10 +703,10 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function syncFilterButtons() {
-    var buttons = document.querySelectorAll('.rb-filter-btn');
+    var buttons = document.querySelectorAll('.rel-filter-btn');
     buttons.forEach(function(btn) {
       var active = btn.getAttribute('data-rb-filter') === state.filter;
-      btn.className = 'rb-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer ' +
+      btn.className = 'rel-filter-btn px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer ' +
         (active ? 'bg-[#008775] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800');
     });
   }
@@ -841,7 +806,7 @@ window.ReleasesBatmanModule = (function() {
           var open = forceOpen ? (state.historyOpen[key] !== false) : !!state.historyOpen[key];
           if (forceOpen && state.historyOpen[key] === undefined && idx === 0) open = true;
           html += '<details class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"' + (open ? ' open' : '') +
-            ' ontoggle="ReleasesBatmanModule.onHistoryToggle(\'' + escapeHtml(key) + '\', this.open)">';
+            ' ontoggle="ReleasesModule.onHistoryToggle(\'' + escapeHtml(key) + '\', this.open)">';
           html += '<summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold bg-slate-50/80 dark:bg-slate-900/50 flex justify-between gap-2">';
           html += '<span>' + escapeHtml(key) + '</span><span class="text-[11px] text-slate-400">' + groups[key].length + '</span></summary>';
           html += '<div class="p-3 space-y-2 border-t border-slate-100 dark:border-slate-700">';
@@ -856,10 +821,8 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function renderAll() {
-    renderActiveDev();
     renderCalendar();
     renderReleasesList();
-    renderSchedule();
   }
 
   function renderBatmanSelect(selectId, selectedEmail, includeEmpty) {
@@ -907,7 +870,7 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function fillReleaseSelect() {
-    var sel = document.getElementById('rbGenRelease');
+    var sel = document.getElementById('relGenRelease');
     if (!sel) return;
     var current = sel.value;
     var html = '<option value="">Selecione a release…</option>';
@@ -933,57 +896,22 @@ window.ReleasesBatmanModule = (function() {
     if (found) renderBatmanSelect('rbGenBatman', found.batmanEmail || '', false);
   }
 
-  function maybeFinishLoads() {
-    state.pendingLoads -= 1;
-    if (state.pendingLoads <= 0) {
-      state.pendingLoads = 0;
-      loadingDone();
-      fillReleaseSelect();
-      renderAll();
-    }
-  }
-
   function fetchData() {
     syncPermissions();
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
-      state.schedules = [
-        { id: 'ESC-119', email: 'rodrigo.mazuco@grupoboticario.com.br', nome: 'Rodrigo Mazuco', dataInicio: '14/09/2026', dataFim: '25/09/2026', duracaoSemanas: '2', status: 'Ativo', releaseTribo: 'Release 5.20', controleReleaseId: 'CR-020' },
-        { id: 'ESC-120', email: 'evio.brito@grupoboticario.com.br', nome: 'Évio De Brito', dataInicio: '28/09/2026', dataFim: '09/10/2026', duracaoSemanas: '2', status: 'Programado', releaseTribo: 'Release 5.21', controleReleaseId: 'CR-021' }
-      ];
-      state.activeDev = pickActiveDev(state.schedules);
       state.releases = [
         { id: 'CR-020', releaseTribo: 'Release 5.20', dataInicio: '14/09/2026', dataFim: '25/09/2026', diasUteis: 10, batmanEmail: 'rodrigo.mazuco@grupoboticario.com.br', batmanNome: 'Rodrigo Mazuco', batmans: [{ nome: 'Rodrigo Mazuco', email: 'rodrigo.mazuco@grupoboticario.com.br', source: 'entidade' }] },
         { id: 'CR-021', releaseTribo: 'Release 5.21', dataInicio: '28/09/2026', dataFim: '09/10/2026', diasUteis: 10, batmanEmail: 'evio.brito@grupoboticario.com.br', batmanNome: 'Évio De Brito', batmans: [{ nome: 'Évio De Brito', email: 'evio.brito@grupoboticario.com.br', source: 'entidade' }] }
       ];
-      state.turnosEscala = state.schedules.map(function(s) {
-        return { id: s.id, email: s.email, nome: s.nome, dataInicio: s.dataInicio, dataFim: s.dataFim, releaseTribo: s.releaseTribo, controleReleaseId: s.controleReleaseId };
+      state.turnosEscala = state.releases.map(function(r) {
+        return { id: 'ESC-' + r.id, email: r.batmanEmail, nome: r.batmanNome, dataInicio: r.dataInicio, dataFim: r.dataFim, releaseTribo: r.releaseTribo, controleReleaseId: r.id };
       });
       state.feriadosMes = [];
-      fillReleaseSelect();
       renderAll();
       return;
     }
 
-    loadingStart('Carregando Releases & Batman…');
-    state.pendingLoads = 2;
-
-    google.script.run
-      .withSuccessHandler(function(raw) {
-        try {
-          var resp = JSON.parse(raw);
-          if (resp.success) {
-            state.schedules = resp.schedules || [];
-            state.activeDev = resp.activeDev || pickActiveDev(state.schedules);
-          } else {
-            var card = document.getElementById('rbActiveCard');
-            if (card) card.innerHTML = '<p class="text-xs text-red-500 py-2">' + escapeHtml(resp.message) + '</p>';
-          }
-        } catch (e) {}
-        maybeFinishLoads();
-      })
-      .withFailureHandler(function() { maybeFinishLoads(); })
-      .getEscalaBatman();
-
+    loadingStart('Carregando Releases…');
     google.script.run
       .withSuccessHandler(function(raw) {
         try {
@@ -992,11 +920,19 @@ window.ReleasesBatmanModule = (function() {
             state.releases = resp.data || [];
             state.turnosEscala = resp.turnosEscala || [];
             state.feriadosMes = resp.feriadosMes || [];
+            renderAll();
+          } else {
+            var box = document.getElementById('relReleasesList');
+            if (box) box.innerHTML = '<p class="text-xs text-red-500 py-2">' + escapeHtml(resp.message || 'Erro') + '</p>';
           }
         } catch (e) {}
-        maybeFinishLoads();
+        loadingDone();
       })
-      .withFailureHandler(function() { maybeFinishLoads(); })
+      .withFailureHandler(function(err) {
+        loadingDone();
+        var box = document.getElementById('relReleasesList');
+        if (box) box.innerHTML = '<p class="text-xs text-red-500 py-2">' + escapeHtml(err && err.message ? err.message : 'Falha ao carregar') + '</p>';
+      })
       .getReleaseControls(yearMonthKey());
   }
 
@@ -1081,29 +1017,29 @@ window.ReleasesBatmanModule = (function() {
 
   function openForm(id) {
     if (!state.canEdit) return;
-    document.getElementById('rbFormError').classList.add('hidden');
-    var batWrap = document.getElementById('rbFormBatmanWrap');
+    document.getElementById('relFormError').classList.add('hidden');
+    var batWrap = document.getElementById('relFormBatmanWrap');
     if (batWrap) batWrap.classList.toggle('hidden', !state.isManager);
 
     function fill(item) {
       if (item) {
-        document.getElementById('rbFormTitle').textContent = 'Editar release';
-        document.getElementById('rbFormId').value = item.id;
-        document.getElementById('rbFormName').value = item.releaseTribo || '';
-        document.getElementById('rbFormStart').value = toIsoInput(item.dataInicio);
-        document.getElementById('rbFormEnd').value = toIsoInput(item.dataFim);
-        document.getElementById('rbFormObs').value = item.observacao || '';
-        if (state.isManager) renderBatmanSelect('rbFormBatman', item.batmanEmail || '', true);
+        document.getElementById('relFormTitle').textContent = 'Editar release';
+        document.getElementById('relFormId').value = item.id;
+        document.getElementById('relFormName').value = item.releaseTribo || '';
+        document.getElementById('relFormStart').value = toIsoInput(item.dataInicio);
+        document.getElementById('relFormEnd').value = toIsoInput(item.dataFim);
+        document.getElementById('relFormObs').value = item.observacao || '';
+        if (state.isManager) renderBatmanSelect('relFormBatman', item.batmanEmail || '', true);
       } else {
-        document.getElementById('rbFormTitle').textContent = 'Nova release';
-        document.getElementById('rbFormId').value = '';
-        document.getElementById('rbFormName').value = '';
-        document.getElementById('rbFormStart').value = '';
-        document.getElementById('rbFormEnd').value = '';
-        document.getElementById('rbFormObs').value = '';
-        if (state.isManager) renderBatmanSelect('rbFormBatman', '', true);
+        document.getElementById('relFormTitle').textContent = 'Nova release';
+        document.getElementById('relFormId').value = '';
+        document.getElementById('relFormName').value = '';
+        document.getElementById('relFormStart').value = '';
+        document.getElementById('relFormEnd').value = '';
+        document.getElementById('relFormObs').value = '';
+        if (state.isManager) renderBatmanSelect('relFormBatman', '', true);
       }
-      document.getElementById('rbFormBackdrop').classList.remove('hidden');
+      document.getElementById('relFormBackdrop').classList.remove('hidden');
     }
 
     var item = null;
@@ -1116,23 +1052,23 @@ window.ReleasesBatmanModule = (function() {
   }
 
   function closeForm() {
-    document.getElementById('rbFormBackdrop').classList.add('hidden');
+    document.getElementById('relFormBackdrop').classList.add('hidden');
   }
 
   function submitForm(event) {
     event.preventDefault();
-    var id = document.getElementById('rbFormId').value;
+    var id = document.getElementById('relFormId').value;
     var payload = {
       id: id || undefined,
-      releaseTribo: document.getElementById('rbFormName').value,
-      dataInicio: fromIsoInput(document.getElementById('rbFormStart').value),
-      dataFim: fromIsoInput(document.getElementById('rbFormEnd').value),
-      observacao: document.getElementById('rbFormObs').value
+      releaseTribo: document.getElementById('relFormName').value,
+      dataInicio: fromIsoInput(document.getElementById('relFormStart').value),
+      dataFim: fromIsoInput(document.getElementById('relFormEnd').value),
+      observacao: document.getElementById('relFormObs').value
     };
     if (state.isManager) {
-      payload.batmanEmail = document.getElementById('rbFormBatman').value || '';
+      payload.batmanEmail = document.getElementById('relFormBatman').value || '';
     }
-    var err = document.getElementById('rbFormError');
+    var err = document.getElementById('relFormError');
     err.classList.add('hidden');
     loadingStart(id ? 'Atualizando release…' : 'Salvando release…');
     var runner = google.script.run
@@ -1178,9 +1114,9 @@ window.ReleasesBatmanModule = (function() {
   function openImportPreview() {
     if (!state.canEdit) return;
     loadingStart('Consultando Businessmap…');
-    document.getElementById('rbBtnConfirmImport').classList.add('hidden');
-    document.getElementById('rbImportBody').innerHTML = '<p class="text-slate-500">Gerando prévia…</p>';
-    document.getElementById('rbImportBackdrop').classList.remove('hidden');
+    document.getElementById('relBtnConfirmImport').classList.add('hidden');
+    document.getElementById('relImportBody').innerHTML = '<p class="text-slate-500">Gerando prévia…</p>';
+    document.getElementById('relImportBackdrop').classList.remove('hidden');
     google.script.run
       .withSuccessHandler(function(raw) {
         loadingDone();
@@ -1188,17 +1124,17 @@ window.ReleasesBatmanModule = (function() {
           var resp = JSON.parse(raw);
           state.importPreview = resp;
           if (!resp.success) {
-            document.getElementById('rbImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(resp.message) + '</p>';
+            document.getElementById('relImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(resp.message) + '</p>';
             return;
           }
           renderImportPreview(resp);
         } catch (e) {
-          document.getElementById('rbImportBody').innerHTML = '<p class="text-rose-600">Falha ao interpretar prévia</p>';
+          document.getElementById('relImportBody').innerHTML = '<p class="text-rose-600">Falha ao interpretar prévia</p>';
         }
       })
       .withFailureHandler(function(e) {
         loadingDone();
-        document.getElementById('rbImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(e && e.message ? e.message : e) + '</p>';
+        document.getElementById('relImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(e && e.message ? e.message : e) + '</p>';
       })
       .previewImportReleasesFromBusinessmap();
   }
@@ -1206,10 +1142,10 @@ window.ReleasesBatmanModule = (function() {
   function collectImportSelection() {
     var createCardIds = [];
     var updateIds = [];
-    Array.prototype.forEach.call(document.querySelectorAll('input.rb-import-create:checked'), function(el) {
+    Array.prototype.forEach.call(document.querySelectorAll('input.rel-import-create:checked'), function(el) {
       if (el.value) createCardIds.push(el.value);
     });
-    Array.prototype.forEach.call(document.querySelectorAll('input.rb-import-update:checked'), function(el) {
+    Array.prototype.forEach.call(document.querySelectorAll('input.rel-import-update:checked'), function(el) {
       if (el.value) updateIds.push(el.value);
     });
     return { createCardIds: createCardIds, updateIds: updateIds };
@@ -1218,13 +1154,13 @@ window.ReleasesBatmanModule = (function() {
   function refreshImportConfirmBtn() {
     var sel = collectImportSelection();
     var n = sel.createCardIds.length + sel.updateIds.length;
-    var btn = document.getElementById('rbBtnConfirmImport');
+    var btn = document.getElementById('relBtnConfirmImport');
     btn.classList.toggle('hidden', !(state.canEdit && n > 0));
     btn.textContent = n ? ('Importar selecionadas (' + n + ')') : 'Importar selecionadas';
   }
 
   function setImportSelection(checked) {
-    Array.prototype.forEach.call(document.querySelectorAll('input.rb-import-create, input.rb-import-update'), function(el) {
+    Array.prototype.forEach.call(document.querySelectorAll('input.rel-import-create, input.rel-import-update'), function(el) {
       el.checked = !!checked;
     });
     refreshImportConfirmBtn();
@@ -1240,18 +1176,18 @@ window.ReleasesBatmanModule = (function() {
     if (createRows.length) {
       html += '<div><h4 class="font-bold mb-2">Disponíveis para criar (' + createRows.length + ')</h4><ul class="space-y-0.5">';
       createRows.forEach(function(r, idx) {
-        var id = 'rb-create-' + idx;
-        html += '<li class="rb-import-row"><input type="checkbox" class="rb-import-create" id="' + id + '" value="' + escapeHtml(r.businessmapCardId || '') + '" checked onchange="ReleasesBatmanModule.refreshImportConfirmBtn()">' +
+        var id = 'rel-create-' + idx;
+        html += '<li class="rel-import-row"><input type="checkbox" class="rel-import-create" id="' + id + '" value="' + escapeHtml(r.businessmapCardId || '') + '" checked onchange="ReleasesModule.refreshImportConfirmBtn()">' +
           '<label for="' + id + '" class="cursor-pointer"><span class="font-semibold">' + escapeHtml(r.releaseTribo) + '</span>' +
-          '<span class="rb-import-meta"> · ' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) + '</span></label></li>';
+          '<span class="rel-import-meta"> · ' + escapeHtml(r.dataInicio) + ' → ' + escapeHtml(r.dataFim) + '</span></label></li>';
       });
       html += '</ul></div>';
     }
     if (updateRows.length) {
       html += '<div><h4 class="font-bold mb-2">Atualizar janelas (' + updateRows.length + ')</h4><ul class="space-y-0.5">';
       updateRows.forEach(function(r, idx) {
-        var id = 'rb-update-' + idx;
-        html += '<li class="rb-import-row"><input type="checkbox" class="rb-import-update" id="' + id + '" value="' + escapeHtml(r.id || '') + '" checked onchange="ReleasesBatmanModule.refreshImportConfirmBtn()">' +
+        var id = 'rel-update-' + idx;
+        html += '<li class="rel-import-row"><input type="checkbox" class="rel-import-update" id="' + id + '" value="' + escapeHtml(r.id || '') + '" checked onchange="ReleasesModule.refreshImportConfirmBtn()">' +
           '<label for="' + id + '" class="cursor-pointer"><span class="font-semibold">' + escapeHtml(r.id) + ' ' + escapeHtml(r.releaseTribo) + '</span></label></li>';
       });
       html += '</ul></div>';
@@ -1263,14 +1199,14 @@ window.ReleasesBatmanModule = (function() {
       });
       html += '</ul></div>';
     }
-    document.getElementById('rbImportBody').innerHTML = html;
-    document.getElementById('rbImportSelectActions').classList.toggle('hidden', !(state.canEdit && selectable));
+    document.getElementById('relImportBody').innerHTML = html;
+    document.getElementById('relImportSelectActions').classList.toggle('hidden', !(state.canEdit && selectable));
     refreshImportConfirmBtn();
   }
 
   function closeImport() {
-    document.getElementById('rbImportBackdrop').classList.add('hidden');
-    document.getElementById('rbImportSelectActions').classList.add('hidden');
+    document.getElementById('relImportBackdrop').classList.add('hidden');
+    document.getElementById('relImportSelectActions').classList.add('hidden');
     state.importPreview = null;
   }
 
@@ -1284,9 +1220,9 @@ window.ReleasesBatmanModule = (function() {
         loadingDone();
         try {
           var resp = JSON.parse(raw);
-          document.getElementById('rbImportBody').innerHTML = '<p class="' + (resp.success ? 'text-[#008775]' : 'text-rose-600') + '">' + escapeHtml(resp.message) + '</p>';
-          document.getElementById('rbBtnConfirmImport').classList.add('hidden');
-          document.getElementById('rbImportSelectActions').classList.add('hidden');
+          document.getElementById('relImportBody').innerHTML = '<p class="' + (resp.success ? 'text-[#008775]' : 'text-rose-600') + '">' + escapeHtml(resp.message) + '</p>';
+          document.getElementById('relBtnConfirmImport').classList.add('hidden');
+          document.getElementById('relImportSelectActions').classList.add('hidden');
           if (resp.success) {
             window.dispatchEvent(new CustomEvent('vdCore:releaseControlsChanged'));
             fetchData();
@@ -1295,7 +1231,7 @@ window.ReleasesBatmanModule = (function() {
       })
       .withFailureHandler(function(e) {
         loadingDone();
-        document.getElementById('rbImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(e && e.message ? e.message : e) + '</p>';
+        document.getElementById('relImportBody').innerHTML = '<p class="text-rose-600">' + escapeHtml(e && e.message ? e.message : e) + '</p>';
       })
       .confirmImportReleasesFromBusinessmap(selection);
   }
@@ -1303,7 +1239,6 @@ window.ReleasesBatmanModule = (function() {
   return {
     init: function() {
       syncPermissions();
-      syncFilterButtons();
       window.addEventListener('vdCore:permissionsLoaded', function(e) {
         if (e && e.detail) {
           state.isManager = !!e.detail.isManager;
@@ -1311,23 +1246,24 @@ window.ReleasesBatmanModule = (function() {
         }
         applyPermissionsUI();
       });
+      function refetchIfVisible() {
+        var c = document.getElementById('ReleasesModuleContainer');
+        var view = document.getElementById('view-releases');
+        if (view && !view.classList.contains('hidden')) fetchData();
+      }
+      window.addEventListener('vdCore:batmanChanged', refetchIfVisible);
+      window.addEventListener('vdCore:absenceChanged', refetchIfVisible);
+      window.addEventListener('vdCore:releaseControlsChanged', refetchIfVisible);
     },
     show: function() {
-      var c = document.getElementById('ReleasesBatmanModuleContainer');
+      var c = document.getElementById('ReleasesModuleContainer');
       if (c) c.classList.remove('hidden');
       fetchData();
     },
     hide: function() {
-      var c = document.getElementById('ReleasesBatmanModuleContainer');
+      var c = document.getElementById('ReleasesModuleContainer');
       if (c) c.classList.add('hidden');
     },
-    setFilter: function(f) { state.filter = f || 'ativos'; renderSchedule(); },
-    setSearch: function(v) { state.search = v || ''; renderSchedule(); },
-    onHistoryToggle: function(key, open) { state.historyOpen[key] = !!open; },
-    openGenerate: openGenerate,
-    closeGenerate: closeGenerate,
-    handleGenerate: handleGenerate,
-    onReleaseSelect: onReleaseSelect,
     prevMonth: function() {
       state.month--;
       if (state.month < 0) { state.month = 11; state.year--; }

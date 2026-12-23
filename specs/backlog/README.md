@@ -16,6 +16,8 @@ Itens **ainda não** incorporados (ou só parcialmente) na spec de produto.
 
 Itens promovidos recentemente:
 
+- separar abas Releases e Batman → `specs/features/separar-abas-releases-batman/`
+
 - regenerar escala → `specs/features/regenerar-escala/`
 - controle de releases (fase 1) → `specs/features/controle-de-releases/` (registro em [`controle-de-releases.md`](./controle-de-releases.md))
 - unificação Releases & Batman → `specs/features/releases-batman/`
